@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naples Happy Hour Crawl 🌴</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',system-ui,sans-serif;min-height:100vh;background:linear-gradient(160deg,#0c4a6e 0%,#0369a1 45%,#0d9488 100%);-webkit-font-smoothing:antialiased}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes gradShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes popIn{0%{transform:scale(.6);opacity:0}80%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.fade-up{animation:fadeUp .5s ease both}
+.float-anim{animation:float 3s ease-in-out infinite}
+.blob{position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;opacity:.1}
+.blob1{width:420px;height:420px;background:#fff;top:-100px;right:-80px}
+.blob2{width:480px;height:480px;background:#fff;bottom:-140px;left:-70px}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:1.5rem 1rem 8rem}
+.hdr{text-align:center;margin-bottom:1.5rem}
+.palm{font-size:2.4rem;display:block}
+.title{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,6vw,2.6rem);font-weight:900;color:#fff;line-height:1.1;letter-spacing:-.02em;margin-top:.2rem}
+.title-hl{background:linear-gradient(135deg,#f0ddb0,#f85520,#ffac84,#f0ddb0);background-size:300% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:gradShift 4s ease infinite}
+.sub{margin-top:.45rem;color:rgba(255,255,255,.65);font-size:.85rem;line-height:1.5;max-width:300px;margin-left:auto;margin-right:auto}
+.stepbar{display:flex;align-items:center;justify-content:center;gap:.4rem;margin:.9rem 0 1.4rem}
+.step{display:flex;align-items:center;gap:.3rem;font-size:.67rem;font-weight:600;color:rgba(255,255,255,.35);transition:color .3s}
+.step.active{color:#fff}.step.done{color:rgba(255,255,255,.58)}
+.snum{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;transition:all .3s;flex-shrink:0}
+.step.active .snum{background:#fff;color:#1e293b;border-color:#fff}
+.step.done .snum{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35)}
+.sdiv{width:20px;height:2px;background:rgba(255,255,255,.16);border-radius:1px}
+.sec-lbl{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.45);font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.85rem}
+.sec-lbl::before,.sec-lbl::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.15)}
+.hood-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+@media(min-width:480px){.hood-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:600px){.hood-grid{grid-template-columns:repeat(4,1fr)}}
+.hood-card{position:relative;border-radius:15px;border:2px solid rgba(255,255,255,.18);padding:.85rem .8rem;cursor:pointer;background:rgba(255,255,255,.1);backdrop-filter:blur(6px);transition:transform .18s,border-color .18s,box-shadow .18s;text-align:left;opacity:0;animation:fadeUp .45s ease both}
+.hood-card:hover{transform:scale(1.03);border-color:rgba(255,255,255,.38)}
+.hood-card.active{border-color:#fff;box-shadow:0 5px 20px rgba(0,0,0,.2);background:rgba(255,255,255,.22)}
+.hood-card.active::after{content:'\2713';position:absolute;top:6px;right:8px;width:17px;height:17px;border-radius:50%;background:#fff;color:#1e293b;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;line-height:17px;text-align:center}
+.hc-icon{font-size:1.5rem;display:block;margin-bottom:.28rem}
+.hc-name{font-family:'Playfair Display',serif;font-weight:700;font-size:.85rem;color:#fff;line-height:1.2}
+.hc-desc{font-size:.6rem;color:rgba(255,255,255,.52);margin-top:2px;line-height:1.3}
+.hood-hint{text-align:center;color:rgba(255,255,255,.45);font-size:.72rem;margin-top:.75rem}
+.next-btn{display:block;margin:.9rem auto 0;padding:.55rem 1.8rem;border-radius:12px;border:none;font-size:.88rem;font-weight:700;cursor:pointer;background:#fff;color:#1e293b;transition:transform .15s,opacity .15s;opacity:.4;pointer-events:none}
+.next-btn.ready{opacity:1;pointer-events:all}
+.next-btn.ready:hover{transform:scale(1.04)}
+#browsePanel{display:none}
+.back-btn{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:.35rem .75rem;font-size:.73rem;font-weight:600;color:#fff;cursor:pointer;margin-bottom:.85rem;transition:background .15s}
+.back-btn:hover{background:rgba(255,255,255,.2)}
+.browse-title{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:900;color:#fff;line-height:1.2}
+.browse-sub{font-size:.75rem;color:rgba(255,255,255,.55);margin-top:3px;margin-bottom:.9rem}
+.filters-wrap{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:.8rem .9rem;margin-bottom:.9rem;backdrop-filter:blur(6px)}
+.filter-row{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-bottom:.5rem}
+.filter-row:last-child{margin-bottom:0}
+.filter-lbl{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.5);flex-shrink:0;min-width:60px}
+.ftag{border-radius:999px;padding:4px 11px;font-size:.7rem;font-weight:600;cursor:pointer;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);transition:all .18s;white-space:nowrap}
+.ftag:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.18)}
+.ftag.on{background:#fff;color:#1e293b;border-color:#fff}
+select.ftag{border-radius:10px;padding:5px 12px;min-width:130px;color:#fff;font-weight:600;font-size:.7rem;cursor:pointer;font-family:inherit}
+select.ftag option{background:#1e293b;color:#fff}
+.filter-clear{font-size:.65rem;color:rgba(255,255,255,.45);cursor:pointer;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:2px;margin-left:auto;white-space:nowrap}
+.filter-clear:hover{color:#fff}
+.venue-count{font-size:.72rem;color:rgba(255,255,255,.55);margin-bottom:.6rem}
+.venue-count span{color:#fff;font-weight:700}
+.map-wrap{border-radius:16px;border:3px solid rgba(255,255,255,.22);box-shadow:0 8px 30px rgba(0,0,0,.22);margin-bottom:.9rem;position:relative}
+#map{height:360px;width:100%;z-index:2;background:#e8f4f8}
+@media(min-width:480px){#map{height:420px;width:100%;background:#e8f4f8}}
+.map-legend{display:flex;align-items:center;gap:.65rem;padding:.45rem .7rem;background:rgba(255,255,255,.95);border-top:1px solid rgba(0,0,0,.07);flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:.63rem;color:#475569;font-weight:500}
+.leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.map-tooltip{position:fixed;z-index:9999;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:.7rem .85rem;min-width:200px;max-width:250px;pointer-events:none;display:none}
+.mtt-name{font-family:'Playfair Display',serif;font-weight:700;font-size:.9rem;color:#1e293b;margin-bottom:2px}
+.mtt-hh{font-size:.65rem;font-family:'DM Mono',monospace;font-weight:500;color:#fff;border-radius:999px;padding:2px 7px;display:inline-block;margin-bottom:.4rem}
+.mtt-vibe{font-size:.6rem;border-radius:999px;padding:2px 6px;font-weight:600;margin-left:3px}
+.mtt-sec{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:3px;margin-top:.35rem}
+.mtt-deal{display:flex;justify-content:space-between;font-size:.7rem;color:#374151;margin-bottom:2px;gap:6px}
+.mtt-price{font-family:'DM Mono',monospace;font-size:.65rem;font-weight:500;flex-shrink:0}
+.mtt-tap{font-size:.62rem;color:#94a3b8;margin-top:.35rem;font-style:italic}
+.list-lbl{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.45);font-size:.63rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.6rem}
+.list-lbl::before,.list-lbl::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.15)}
+.vlist{display:flex;flex-direction:column;gap:.38rem}
+.vrow{display:flex;align-items:center;gap:.55rem;background:rgba(255,255,255,.92);border-radius:12px;padding:.55rem .7rem;cursor:pointer;border:2px solid transparent;transition:all .18s}
+.vrow:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.12);background:#fff}
+.vrow.selected{border-color:var(--ac,#0369a1);background:#fff;box-shadow:0 0 0 3px rgba(3,105,161,.12)}
+.vrow-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;color:#fff;flex-shrink:0;font-family:'DM Mono',monospace;background:#cbd5e1;transition:all .2s}
+.vrow-info{flex:1;min-width:0}
+.vrow-name{font-family:'Playfair Display',serif;font-weight:700;font-size:.88rem;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow-meta{font-size:.63rem;color:#64748b;margin-top:1px}
+.vrow-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+.vrow-hh{font-family:'DM Mono',monospace;font-size:.59rem;font-weight:500;color:#fff;border-radius:999px;padding:2px 6px;white-space:nowrap}
+.vrow-vibe{font-size:.56rem;border-radius:999px;padding:2px 5px;font-weight:600;white-space:nowrap}
+.vrow-hood-badge{font-size:.56rem;border-radius:999px;padding:2px 5px;font-weight:600;background:rgba(0,0,0,.07);color:#64748b;white-space:nowrap}
+.no-results{text-align:center;padding:2rem;color:rgba(255,255,255,.5);font-size:.85rem}
+.map-popup{font-family:'DM Sans',system-ui,sans-serif;padding:.75rem}
+.mp-name{font-family:'Playfair Display',serif;font-weight:700;font-size:.92rem;color:#1e293b;margin-bottom:2px;line-height:1.25}
+.mp-hood{font-size:.65rem;color:#64748b;margin-bottom:.38rem}
+.mp-hh{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 8px;font-size:.62rem;font-family:'DM Mono',monospace;font-weight:500;color:#fff;margin-bottom:.4rem}
+.mp-vibe{display:inline-flex;margin-left:3px;border-radius:999px;padding:2px 6px;font-size:.58rem;font-weight:600}
+.mp-deals{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;border-top:1px solid rgba(0,0,0,.07);padding-top:.4rem;margin-bottom:.4rem}
+.mp-dl-sec{font-size:.57rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:2px}
+.mp-dl{font-size:.67rem;color:#374151;margin-bottom:2px;display:flex;justify-content:space-between;gap:3px}
+.mp-dl-p{font-family:'DM Mono',monospace;font-size:.61rem;font-weight:500;flex-shrink:0}
+.mp-note{font-size:.66rem;font-style:italic;color:#64748b;border-top:1px solid rgba(0,0,0,.07);padding-top:.35rem;margin-bottom:.4rem;line-height:1.4}
+.mp-btn{width:100%;padding:.4rem;border-radius:8px;border:none;font-size:.76rem;font-weight:700;cursor:pointer;transition:all .15s;margin-bottom:.25rem}
+.mp-maps{display:flex;align-items:center;justify-content:center;gap:4px;font-size:.66rem;color:#64748b;text-decoration:none;padding:.15rem 0}
+.mp-maps:hover{color:#0369a1}
+.mp-rating{display:flex;align-items:center;gap:4px;margin-bottom:.38rem}
+.mp-stars{color:#f59e0b;font-size:.72rem}
+.mp-stars .e{color:#d1d5db}
+#tray{position:fixed;bottom:0;left:0;right:0;z-index:200;padding:.55rem 1rem 1rem;background:linear-gradient(to top,rgba(0,0,0,.5),transparent);display:none}
+.tray-inner{max-width:720px;margin:0 auto;background:rgba(255,255,255,.97);border-radius:15px;padding:.65rem .8rem;box-shadow:0 -4px 26px rgba(0,0,0,.18);display:flex;align-items:center;gap:.6rem}
+.tray-left{flex:1;min-width:0}
+.tray-lbl{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#94a3b8;margin-bottom:.3rem}
+.tray-spots{display:flex;gap:.3rem}
+.tspot{flex:1;height:34px;border-radius:8px;border:2px dashed rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;font-size:.57rem;color:#94a3b8;font-weight:600;transition:all .2s;overflow:hidden;padding:0 .22rem;text-align:center;line-height:1.2}
+.tspot.filled{border-style:solid;color:#fff;animation:popIn .2s ease both}
+.tspot.filled span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center}
+.tray-right{display:flex;flex-direction:column;align-items:flex-end;gap:.3rem}
+.cnt-row{display:flex;align-items:center;gap:.28rem}
+.cnt-lbl{font-size:.6rem;color:#94a3b8;font-weight:600}
+.cnt-btn{width:22px;height:22px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;font-size:.78rem;display:flex;align-items:center;justify-content:center;font-weight:700;color:#475569;transition:all .15s}
+.cnt-btn:hover{border-color:#94a3b8}
+.cnt-val{font-size:.82rem;font-weight:700;color:#1e293b;min-width:13px;text-align:center;font-family:'DM Mono',monospace}
+.go-btn{padding:.48rem 1rem;border-radius:10px;border:none;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .15s;background:#e2e8f0;color:#94a3b8}
+.go-btn.ready{color:#fff}.go-btn.ready:hover{transform:scale(1.04)}
+#itinPanel{display:none}
+.itin-hdr{margin-bottom:1rem}
+.itin-title{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:900;color:#fff}
+.itin-meta{font-size:.74rem;color:rgba(255,255,255,.5);margin-top:2px}
+.btn-row{display:flex;gap:.4rem;margin-top:.65rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:.4rem .82rem;border-radius:10px;font-size:.76rem;font-weight:600;cursor:pointer;border:none;transition:transform .15s}
+.btn:hover{transform:scale(1.03)}
+.btn-o{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.23);color:#fff}
+.btn-w{background:#fff;color:#1e293b}
+.tip-box{display:flex;gap:.55rem;align-items:flex-start;border-radius:12px;padding:.7rem .82rem;margin-bottom:1rem;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15)}
+.tip-lbl{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.42);margin-bottom:2px}
+.tip-txt{font-size:.76rem;color:rgba(255,255,255,.74);line-height:1.5}
+.itin-list{display:flex;flex-direction:column}
+.irow{display:flex;flex-direction:column}
+.irow-inner{display:flex;align-items:flex-start;gap:.7rem}
+.inum-col{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.inum{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:1rem;font-weight:900;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.2);flex-shrink:0}
+.iconn{width:2px;flex:1;min-height:14px;background:rgba(255,255,255,.18);margin:3px 0}
+.icard{flex:1;background:#fff;border-radius:15px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.11);margin-bottom:.32rem;opacity:0;animation:fadeUp .5s ease both}
+.icard-head{padding:.75rem .9rem .6rem}
+.icard-time{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 8px;font-size:.61rem;font-family:'DM Mono',monospace;font-weight:500;color:#fff;margin-bottom:.35rem}
+.icard-name{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:#1e293b;line-height:1.2}
+.icard-meta{font-size:.68rem;color:#64748b;margin-top:2px;display:flex;align-items:center;gap:.38rem;flex-wrap:wrap}
+.icard-vibe{font-size:.57rem;border-radius:999px;padding:2px 6px;font-weight:600}
+.icard-hhline{display:flex;align-items:center;gap:4px;padding:.38rem .9rem;font-size:.73rem;color:#374151;border-top:1px solid rgba(0,0,0,.06)}
+.icard-deals{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(0,0,0,.06)}
+.dc{padding:.55rem .9rem}
+.dc:first-child{border-right:1px solid rgba(0,0,0,.06)}
+.dc-lbl{font-size:.57rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#94a3b8;margin-bottom:.32rem;display:flex;align-items:center;gap:3px}
+.dl{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:.7rem;margin-bottom:3px}
+.dl-n{flex:1;color:#374151}
+.dl-p{font-family:'DM Mono',monospace;font-size:.65rem;font-weight:500}
+.icard-note{padding:.42rem .9rem;font-size:.7rem;font-style:italic;color:#64748b;line-height:1.5;border-top:1px solid rgba(0,0,0,.06)}
+.icard-maps{display:flex;align-items:center;gap:4px;padding:.4rem .9rem;font-size:.68rem;font-weight:500;color:#64748b;text-decoration:none;border-top:1px solid rgba(0,0,0,.06);transition:color .15s}
+.icard-maps:hover{color:#0369a1}
+.walk-row{display:flex;align-items:center;gap:.45rem;padding:3px 0 3px 46px}
+.walk-pill{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.13);border-radius:999px;padding:3px 8px;font-size:.65rem;color:rgba(255,255,255,.65)}
+.footer-note{margin-top:1.5rem;border-radius:12px;padding:.75rem;text-align:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:.67rem;color:rgba(255,255,255,.38);line-height:1.6;opacity:0;animation:fadeUp .5s .6s ease both}
+.restart-btn{background:none;border:none;color:rgba(255,255,255,.52);font-size:.71rem;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:3px;margin-top:.38rem;display:block;margin-left:auto;margin-right:auto;transition:color .15s}
+.restart-btn:hover{color:#fff}
+.leaflet-popup-content-wrapper{border-radius:13px!important;padding:0!important;overflow:hidden;box-shadow:0 8px 26px rgba(0,0,0,.16)!important}
+.leaflet-popup-content{margin:0!important;width:auto!important;min-width:220px;max-width:260px}
+.leaflet-popup-tip-container{margin-top:-1px}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="map-tooltip" id="mapTooltip"></div>
+<div class="wrap">
+  <header class="hdr fade-up">
+    <span class="palm float-anim">&#127796;</span>
+    <h1 class="title">Naples<br><span class="title-hl">Happy Hour</span><br>Crawl</h1>
+    <p class="sub">Pick neighborhoods, tap venues on the map, build your crawl.</p>
+  </header>
+  <div class="stepbar">
+    <div class="step active" id="st1"><div class="snum">1</div>Neighborhood</div>
+    <div class="sdiv"></div>
+    <div class="step" id="st2"><div class="snum">2</div>Pick Spots</div>
+    <div class="sdiv"></div>
+    <div class="step" id="st3"><div class="snum">3</div>Your Crawl</div>
+  </div>
+  <div id="hoodPanel">
+    <div class="sec-lbl">Choose Neighborhoods</div>
+    <div class="hood-grid" id="hoodGrid"></div>
+    <p class="hood-hint">Tap one or more neighborhoods &mdash; then hit Next</p>
+    <button class="next-btn" id="nextBtn" onclick="goToBrowse()">See Happy Hour Spots &rarr;</button>
+  </div>
+  <div id="browsePanel">
+    <button class="back-btn" onclick="goToHoods()">&#8592; Change Neighborhoods</button>
+    <div class="browse-title" id="browseTitle"></div>
+    <div class="browse-sub" id="browseSub">Tap a pin on the map or a venue below to add to your crawl.</div>
+    <div class="filters-wrap">
+      <div class="filter-row">
+        <span class="filter-lbl">Start Time</span>
+        <select class="ftag" id="f-starttime" onchange="setStartTime(this.value)">
+          <option value="">Any Time</option>
+          <option value="11:00">11:00 AM</option>
+          <option value="12:00">12:00 PM</option>
+          <option value="13:00">1:00 PM</option>
+          <option value="14:00">2:00 PM</option>
+          <option value="15:00">3:00 PM</option>
+          <option value="16:00">4:00 PM</option>
+          <option value="17:00">5:00 PM</option>
+          <option value="18:00">6:00 PM</option>
+        </select>
+        <span style="font-size:.65rem;color:rgba(255,255,255,.45);font-style:italic">Hides venues whose happy hour ends before this time</span>
+      </div>
+      <div class="filter-row">
+        <span class="filter-lbl">Day</span>
+        <select class="ftag" id="f-day" onchange="setDay(this.value)">
+          <option value="">Any Day</option>
+          <option value="mon">Monday</option>
+          <option value="tue">Tuesday</option>
+          <option value="wed">Wednesday</option>
+          <option value="thu">Thursday</option>
+          <option value="fri">Friday</option>
+          <option value="sat">Saturday</option>
+          <option value="sun">Sunday</option>
+        </select>
+        <span style="font-size:.65rem;color:rgba(255,255,255,.45);font-style:italic">Shows deals for that day</span>
+      </div>
+      <div class="filter-row">
+        <span class="filter-lbl">Show</span>
+        <button class="ftag on" id="f-all" onclick="setShowFilter('all')">All</button>
+        <button class="ftag" id="f-food" onclick="setShowFilter('food')">&#127869;&#65039; Food Deals</button>
+        <button class="ftag" id="f-drinks" onclick="setShowFilter('drinks')">&#127865; Drink Deals</button>
+        <span class="filter-clear" onclick="clearAllFilters()">Clear all</span>
+      </div>
+      <div class="filter-row">
+        <span class="filter-lbl">Drinks</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:.7rem;color:rgba(255,255,255,.8);font-weight:600;white-space:nowrap">&#128176; Max Price:</span>
+          <input type="range" id="f-price-slider" min="1" max="30" value="30" step="1"
+            oninput="setPriceMax(this.value)"
+            style="width:130px;accent-color:#fff;cursor:pointer;height:4px">
+          <span id="f-price-label" style="font-family:'DM Mono',monospace;font-size:.72rem;font-weight:700;color:#fff;min-width:48px">Any $</span>
+          <button id="f-price-clear" onclick="clearPriceFilter()" style="display:none;font-size:.62rem;color:rgba(255,255,255,.6);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:2px 8px;cursor:pointer">✕ clear</button>
+        </div>
+        <button class="ftag" id="f-beer" onclick="toggleFilter('beer')">&#127866; Beer</button>
+        <button class="ftag" id="f-wine" onclick="toggleFilter('wine')">&#127863; Wine</button>
+        <button class="ftag" id="f-cocktail" onclick="toggleFilter('cocktail')">&#127864; Cocktails</button>
+      </div>
+      <div class="filter-row">
+        <span class="filter-lbl">Food</span>
+        <button class="ftag" id="f-seafood" onclick="toggleFilter('seafood')">&#129442; Seafood</button>
+        <button class="ftag" id="f-snacks" onclick="toggleFilter('snacks')">&#129472; Bar Snacks</button>
+        <button class="ftag" id="f-mains" onclick="toggleFilter('mains')">&#127828; Mains</button>
+        <button class="ftag" id="f-pizza" onclick="toggleFilter('pizza')">&#127829; Pizza</button>
+        <button class="ftag" id="f-tacos" onclick="toggleFilter('tacos')">&#127790; Tacos</button>
+        <button class="ftag" id="f-charcuterie" onclick="toggleFilter('charcuterie')">&#129385; Charcuterie</button>
+        <button class="ftag" id="f-sushi" onclick="toggleFilter('sushi')">&#127843; Sushi</button>
+        <button class="ftag" id="f-soups" onclick="toggleFilter('soups')">&#127858; Soups</button>
+      </div>
+    </div>
+    <div class="venue-count" id="venueCount"></div>
+    <div class="map-wrap">
+      <div id="map"></div>
+      <div id="mapLoading" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.9);border-radius:20px;padding:5px 14px;font-size:.7rem;font-weight:600;color:#0369a1;z-index:999;display:none;">📍 Loading pins...</div>
+      <div class="map-legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#22c55e"></div>Available</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#f59e0b"></div>Selected</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#94a3b8"></div>Filtered out</div>
+      </div>
+    </div>
+    <div class="list-lbl">All Venues</div>
+    <div class="vlist" id="vlist"></div>
+  </div>
+  <div id="itinPanel">
+    <div class="itin-hdr fade-up">
+      <div class="itin-title" id="itinTitle"></div>
+      <div class="itin-meta" id="itinMeta"></div>
+      <div class="btn-row">
+        <button class="btn btn-o" onclick="shareIt()">&#8679; Share</button>
+        <button class="btn btn-w" onclick="goToHoods()">&#8635; Start Over</button>
+        <button class="btn btn-o" onclick="backToBrowse()">&#8592; Edit Picks</button>
+      </div>
+    </div>
+    <div class="tip-box fade-up">
+      <span style="font-size:1rem;flex-shrink:0">&#128161;</span>
+      <div><div class="tip-lbl">Crawl Tip</div><div class="tip-txt" id="itinTip"></div></div>
+    </div>
+    <div class="itin-list" id="itinList"></div>
+    <div class="footer-note">
+      Happy hour times &amp; deals may vary. Always confirm with the venue.<br>
+      Walk times are estimates. Ratings are sample data. Drink responsibly. &#127796;
+      <button class="restart-btn" onclick="goToHoods()">Start a new crawl &rarr;</button>
+    </div>
+  </div>
+</div>
+<div id="tray">
+  <div class="tray-inner">
+    <div class="tray-left">
+      <div class="tray-lbl">Your Stops</div>
+      <div class="tray-spots" id="traySpots"></div>
+    </div>
+    <div class="tray-right">
+      <div class="cnt-row">
+        <span class="cnt-lbl">Stops:</span>
+        <button class="cnt-btn" onclick="changeTarget(-1)">&#8722;</button>
+        <span class="cnt-val" id="cntVal">4</span>
+        <button class="cnt-btn" onclick="changeTarget(1)">+</button>
+      </div>
+      <button class="go-btn" id="goBtn" onclick="buildItinerary()">0 / 4</button>
+    </div>
+  </div>
+</div>
+<script>
+const HOODS=[
+  {id:'5th-ave',    name:'5th Avenue South',  icon:'🥂', desc:"Naples' most celebrated strip",   color:'#7c3aed', tip:'Valet on 5th is $5 most nights. Everything is walkable once parked.',                    center:[26.1353,-81.7969]},
+  {id:'3rd-st',     name:'3rd Street South',   icon:'🌿', desc:'Charming, walkable, local fave',  color:'#166534', tip:'3rd Street has a slower pace — perfect for lingering. The side courtyards are magical.',    center:[26.1285,-81.7984]},
+  {id:'bayfront',   name:'Bayfront',            icon:'⛵', desc:'Marina views & waterfront vibes', color:'#0369a1', tip:'Arrive by 4 PM to snag a waterfront seat before the sunset crowd arrives.',                center:[26.1401,-81.7950]},
+  {id:'olde-naples',name:'Olde Naples',         icon:'🏛️',desc:'Historic, intimate, walkable',    color:'#92400e', tip:'Olde Naples is compact — you can hit 4 bars without moving your car once.',                center:[26.1350,-81.7975]},
+  {id:'mercato',    name:'Mercato',             icon:'🛍️',desc:'Upscale open-air village',         color:'#0891b2', tip:'Free parking garage right in Mercato. Everything is within a 3-min walk.',                  center:[26.2420,-81.7872]},
+  {id:'vanderbilt', name:'Vanderbilt Beach',    icon:'🏖️',desc:'Beachside sips & tiki vibes',     color:'#f85520', tip:'Park at the county lot on Vanderbilt Beach Rd after 4 PM. Sand in shoes: encouraged.',      center:[26.2551,-81.8178]},
+  {id:'tin-city',   name:'Tin City',            icon:'🦞', desc:'Old Florida waterfront & seafood', color:'#0f766e', tip:'Tin City is tiny — all bars within a literal 2-min walk of each other.',                    center:[26.1348,-81.7912]},
+  {id:'north-naples',name:'North Naples',       icon:'🌴', desc:'Local scene, less touristy',      color:'#4d7c0f', tip:'North Naples locals know where to drink. Ask your bartender for the next stop.',            center:[26.2093,-81.7757]},
+  {id:'park-shore', name:'Park Shore',          icon:'🌊', desc:'Upscale waterfront neighborhood',  color:'#1d4ed8', tip:'Park Shore is quieter — perfect for a relaxed crawl with Venetian Bay views.',              center:[26.1612,-81.8082]},
+  {id:'pier-area',  name:'Naples Pier Area',    icon:'🎣', desc:'Classic Naples, iconic sunsets',   color:'#be123c', tip:'Grab your last drink with a pier view — sunset here is why people move to Naples.',          center:[26.1278,-81.8058]}
+];
+
+const VENUES={
+'5th-ave':[
+  {id:'5a01',hoodId:'5th-ave',name:'Osteria Tulia',lat:26.1353,lng:-81.7976,hood:'5th Ave S',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['charcuterie','snacks'],drinkTypes:['wine','cocktail'],food:[['Burrata con Pomodoro','$14'],['Housemade Focaccia','$6'],['Charcuterie Board','$16']],drinks:[['Italian Wines','$9'],['Limoncello Shots','$5'],['Campari Spritz','$10']],rating:4.6,reviews:891,note:"James Beard-recognized Italian. The wine list reads like a love letter to Italy.",maps:'https://maps.google.com/?q=466+5th+Ave+S+Naples+FL'},
+  {id:'5a02',hoodId:'5th-ave',name:'Chops City Grill',lat:26.1353,lng:-81.7943,hood:'5th Ave S',hh:'4:30–6:30 PM',vibeLabel:'Upscale',vibeColor:'#1e1b4b',foodCats:['sushi','mains'],drinkTypes:['cocktail','wine'],food:[['Kobe Beef Satay','$14'],['Sushi Rolls','$12'],['Crispy Calamari','$11']],drinks:[['Signature Martinis','$10'],['Premium Wines','$10'],['Japanese Whisky','$14']],rating:4.5,reviews:1103,note:'Equal parts steakhouse gravitas and sushi bar cool. A true Naples institution.',maps:'https://maps.google.com/?q=837+5th+Ave+S+Naples+FL'},
+  {id:'5a03',hoodId:'5th-ave',name:'Keewaydin\'s on Fifth',lat:26.1353,lng:-81.7955,hood:'5th Ave S',hh:'2:00–5:00 PM',vibeLabel:'Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['cocktail','beer'],food:[['Oysters on Half Shell','$2 ea'],['Crab Rangoon','$9'],['Fish Tacos','$11']],drinks:[['Tito\'s Martinis','$10'],['House Highs','$7'],['Cold Beers','$5']],rating:4.3,reviews:678,note:'Best deal on 5th — $2 bar bites and $10 Tito\'s martinis. The locals\' happy hour.',maps:'https://maps.google.com/?q=711+5th+Ave+S+Naples+FL'},
+  {id:'5a04',hoodId:'5th-ave',name:'Bistro 821',lat:26.1353,lng:-81.7945,hood:'5th Ave S',hh:'4:30–6:00 PM',vibeLabel:'American',vibeColor:'#0891b2',foodCats:['seafood','mains'],drinkTypes:['cocktail','wine'],food:[['Sea Bass Bites','$14'],['Shrimp Prawns App','$13'],['Crab Cake','$14']],drinks:[['Half-Price Drinks','50% off'],['House Wines','$8'],['Craft Cocktails','$10']],rating:4.4,reviews:789,note:'32 years on 5th Ave. The sea bass and prawns at happy hour prices are a steal.',maps:'https://maps.google.com/?q=821+5th+Ave+S+Naples+FL'},
+  {id:'5a05',hoodId:'5th-ave',name:'Vergina',lat:26.1353,lng:-81.7955,hood:'5th Ave S',hh:'3:30–5:00 PM',vibeLabel:'Mediterranean',vibeColor:'#1d4ed8',foodCats:['snacks','mains'],drinkTypes:['wine','cocktail'],food:[['Mezze Platter','$12'],['Spanakopita','$9'],['Lamb Skewers','$13']],drinks:[['House Wine','$5'],['Specialty Cocktails','$8'],['Imported Beer','$5']],rating:4.4,reviews:521,note:'Live entertainment and hookah lounge on 5th. The courtyard is stunning at dusk.',maps:'https://maps.google.com/?q=700+5th+Ave+S+Naples+FL'},
+  {id:'5a06',hoodId:'5th-ave',name:'BiCE Ristorante',lat:26.1353,lng:-81.7991,hood:'5th Ave S',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['snacks','mains'],drinkTypes:['wine','beer','cocktail'],food:[['Half-Price Entire Menu','50% off'],['Bruschetta','$7'],['Calamari','$9']],drinks:[['House Wine','$5'],['Well Drinks','$5'],['Beers','$4']],rating:4.4,reviews:934,note:'Half off the ENTIRE menu during happy hour. One of the best deals in all of Naples.',maps:'https://maps.google.com/?q=300+5th+Ave+S+Naples+FL'},
+  {id:'5a07',hoodId:'5th-ave',name:'Ocean Prime',lat:26.1353,lng:-81.7952,hood:'5th Ave S',hh:'4:00–7:00 PM',vibeLabel:'Upscale Seafood',vibeColor:'#0c4a6e',foodCats:['seafood','sushi'],drinkTypes:['cocktail','wine'],food:[['Sushi Rolls','$12'],['Oysters on Half Shell','$3 ea'],['Shrimp Cocktail','$14']],drinks:[['Specialty Cocktails','$12'],['Stone Crab Cocktails','$14'],['Wine Specials','$10']],rating:4.6,reviews:1204,note:'Cameron Mitchell\'s crown jewel on 5th. The stone crab lounge at happy hour is elite.',maps:'https://maps.google.com/?q=699+5th+Ave+S+Naples+FL'},
+  {id:'5a08',hoodId:'5th-ave',name:'Caffe Milano',lat:26.1353,lng:-81.7948,hood:'5th Ave S',hh:'3:00–5:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','snacks'],drinkTypes:['wine','cocktail','beer'],food:[['Half-Price Menu','50% off'],['Margherita Pizza','$10'],['Bruschetta','$7']],drinks:[['House Wine','$5'],['Well Drinks','$5'],['Beers','$4']],rating:4.2,reviews:567,note:'Half-off entire menu plus cheap drinks. Naples\' most generous happy hour deal.',maps:'https://maps.google.com/?q=800+5th+Ave+S+Naples+FL'},
+  {id:'5a09',hoodId:'5th-ave',name:'Del Mar Naples',lat:26.1353,lng:-81.7974,hood:'5th Ave S',hh:'4:00–6:00 PM',vibeLabel:'Mediterranean',vibeColor:'#0f766e',foodCats:['snacks','mains'],drinkTypes:['cocktail','beer','wine'],food:[['Turkish Flatbreads','$15'],['Dips & Spreads','50% off'],['Chilled Shellfish','$14']],drinks:[['$5 off Cocktails','discount'],['Beers','$5'],['Wines by Glass','$5 off']],rating:4.5,reviews:445,note:'Med coastal cuisine steps from the Gulf. The lamb tagine flatbread is extraordinary.',maps:'https://maps.google.com/?q=494+5th+Ave+S+Naples+FL'},
+  {id:'5a10',hoodId:'5th-ave',name:'La Trattoria',lat:26.1353,lng:-81.7942,hood:'5th Ave S',hh:'All Day',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','mains'],drinkTypes:['wine','cocktail','beer'],food:[['Pasta Specials','$12'],['Bruschetta','$7'],['Focaccia','$5']],drinks:[['Daily Specialty Cocktail','$5'],['Prosecco Rosé Tues','$5'],['Aperol Spritz Fri','$5']],rating:4.2,reviews:412,note:'All-day happy hour on rotating daily specials. A different $5 cocktail every day.',maps:'https://maps.google.com/?q=878+5th+Ave+S+Naples+FL'},
+  {id:'5a11',hoodId:'5th-ave',name:'Truluck\'s Stone Crab',lat:26.1350,lng:-81.7960,hood:'4th Ave S',hh:'4:30–6:30 PM',vibeLabel:'Upscale Seafood',vibeColor:'#0c4a6e',foodCats:['seafood','mains'],drinkTypes:['cocktail','wine'],food:[['Stone Crab Claws','25% off'],['Sushi Rolls','$12'],['Crab Apps','$14']],drinks:[['Half-Price Cocktails','50% off'],['Wine Bottles','25% off'],['Signature Drinks','$10']],rating:4.7,reviews:1456,note:'Half-price cocktails and 25% off wine bottles. The stone crab is freshest in Naples.',maps:'https://maps.google.com/?q=698+4th+Ave+S+Naples+FL'},
+  {id:'5a12',hoodId:'5th-ave',name:'Grappino di Nino',lat:26.1356,lng:-81.7998,hood:'9th St N',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['snacks','charcuterie'],drinkTypes:['wine','cocktail','beer'],food:[['Small Plates','$7–16'],['Bruschetta','$8'],['Charcuterie','$14']],drinks:[['Beers','$5'],['Wines by Glass','$7–9'],['Cocktails','$9']],rating:4.4,reviews:334,note:'Northern Italian gem one block off 5th. Half the tourists miss it — that\'s the point.',maps:'https://maps.google.com/?q=90+9th+St+N+Naples+FL'},
+  {id:'5a13',hoodId:'5th-ave',name:'Bar Tulia',lat:26.1353,lng:-81.7976,hood:'5th Ave S',hh:'4:00–6:00 PM',vibeLabel:'Italian Bar',vibeColor:'#7c3aed',foodCats:['snacks','mains'],drinkTypes:['wine','beer','cocktail'],food:[['Pasta Power Hour','$13'],['Bar Bites','$8'],['Charcuterie','$12']],drinks:[['$5 off Wines & Cocktails','discount'],['50% off Beers','50% off'],['Spritzes','$8']],rating:4.5,reviews:512,note:'Sister bar to Osteria Tulia. The pasta power hour is one of the best deals on 5th.',maps:'https://maps.google.com/?q=462+5th+Ave+S+Naples+FL'},
+  {id:'5a14',hoodId:'5th-ave',name:'Aqua Naples',lat:26.1353,lng:-81.7950,hood:'5th Ave S',hh:'4:00–7:00 PM',vibeLabel:'Steakhouse',vibeColor:'#92400e',foodCats:['seafood','mains'],drinkTypes:['beer','wine','cocktail'],food:[['Oysters Rockefeller','$14'],['Raw Bar Bites','$10'],['Steak Small Plates','$14']],drinks:[['Wines by Glass','$7'],['Domestic Beers','$5'],['Top Shelf','$7']],rating:4.3,reviews:445,note:'Live music daily and a raw bar with great happy hour prices. A 5th Ave classic.',maps:'https://maps.google.com/?q=862+5th+Ave+S+Naples+FL'}
+],
+'3rd-st':[
+  {id:'3s01',hoodId:'3rd-st',name:'Barbatella',lat:26.1276,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','snacks'],drinkTypes:['wine','beer','cocktail'],food:[['Wood-Fired Pizza Bites','$5'],['Bruschetta','$5'],['Bar Bites','$4–5']],drinks:[['Half-Price Cocktails','50% off'],['Beer & Wine','50% off'],['Complimentary Hors d\'oeuvres','free w/ drink']],rating:4.5,reviews:712,note:'Italian trattoria with a wood-burning oven. Free hors d\'oeuvres with any drink purchase.',maps:'https://maps.google.com/?q=1290+3rd+St+S+Naples+FL'},
+  {id:'3s02',hoodId:'3rd-st',name:'The Continental',lat:26.1288,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'Cocktail Bar',vibeColor:'#312e81',foodCats:['snacks','mains'],drinkTypes:['cocktail','wine'],food:[['Duck Confit Flatbread','$15'],['Baked Camembert','$14'],['Bisque Shooters','$8']],drinks:[['Half-Price Signature Cocktails','50% off'],['Select House Wines','$5'],['Craft Cocktails','$10']],rating:4.5,reviews:287,note:'Velvet banquettes, low lighting, jazz on vinyl. Every visit feels like a movie scene.',maps:'https://maps.google.com/?q=1205+3rd+St+S+Naples+FL'},
+  {id:'3s03',hoodId:'3rd-st',name:'Sea Salt',lat:26.1291,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['wine','beer','cocktail'],food:[['Oysters on Half Shell','$2.50 ea'],['Tuna Tartare','$16'],['Shrimp Cocktail','$14']],drinks:[['Half-Price Wines','50% off'],['Half-Price Beer','50% off'],['Half-Price Cocktails','50% off']],rating:4.6,reviews:987,note:'Award-winning seafood on 3rd. The oyster selection changes daily — always exceptional.',maps:'https://maps.google.com/?q=1186+3rd+St+S+Naples+FL'},
+  {id:'3s04',hoodId:'3rd-st',name:'Tommy Bahama Bar',lat:26.1286,lng:-81.7984,hood:'3rd St S',hh:'3:00–5:00 PM',vibeLabel:'Casual',vibeColor:'#f85520',foodCats:['snacks','mains'],drinkTypes:['cocktail','beer'],food:[['Coconut Shrimp','$10'],['Island Wings','$11'],['Tropical Hummus','$9']],drinks:[['Reduced-Price Drinks','discount'],['Cocktails','$8'],['Tropical Beers','$5']],rating:4.1,reviews:1567,note:'The original Tommy Bahama since 1995. Live music starts at 4:30 PM daily.',maps:'https://maps.google.com/?q=1220+3rd+St+S+Naples+FL'},
+  {id:'3s05',hoodId:'3rd-st',name:'Campiello',lat:26.1287,lng:-81.7984,hood:'3rd St S',hh:'4:00–6:00 PM',vibeLabel:'Upscale Italian',vibeColor:'#7c3aed',foodCats:['mains','snacks'],drinkTypes:['cocktail','wine'],food:[['Lobster Ravioli Bites','$14'],['Arancini','$10'],['Prosciutto Board','$15']],drinks:[['Prosecco Cocktails','$9'],['Amaro Selection','$10'],['House-infused Vodka','$11']],rating:4.6,reviews:729,note:'Award-winning Italian in the historic Mercantile Building. The ClubRoom has live music.',maps:'https://maps.google.com/?q=1177+3rd+St+S+Naples+FL'},
+  {id:'3s06',hoodId:'3rd-st',name:'Ridgway Bar & Grill',lat:26.1275,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'American',vibeColor:'#92400e',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail','wine'],food:[['Crispy Calamari','$10'],['Ahi Tuna Bites','$13'],['BBQ Flatbread','$11']],drinks:[['Draft Beers','$4'],['Classic Cocktails','$8'],['House Wine','$7']],rating:4.2,reviews:445,note:'Garden courtyard on 3rd with a porch made for lingering. A classic local\'s favorite.',maps:'https://maps.google.com/?q=1300+3rd+St+S+Naples+FL'},
+  {id:'3s07',hoodId:'3rd-st',name:'The Bevy',lat:26.1280,lng:-81.7990,hood:'12th Ave S',hh:'3:00–6:00 PM',vibeLabel:'New American',vibeColor:'#0891b2',foodCats:['tacos','snacks'],drinkTypes:['wine','cocktail'],food:[['Tacos','$3–6'],['Bar Bites','$8'],['Seasonal Apps','$10']],drinks:[['Select Wines','$1/oz'],['Spirits','$6'],['Craft Cocktails','$9']],rating:4.4,reviews:612,note:'Vertical garden courtyard just off 3rd. One of the most unique spaces in all of Naples.',maps:'https://maps.google.com/?q=360+12th+Ave+S+Naples+FL'},
+  {id:'3s08',hoodId:'3rd-st',name:'La Salière',lat:26.1280,lng:-81.7988,hood:'12th Ave S',hh:'3:00–4:45 PM',vibeLabel:'Mediterranean',vibeColor:'#be123c',foodCats:['seafood','mains'],drinkTypes:['wine','cocktail'],food:[['Half-Price Food Menu','50% off'],['Branzino al Sale','market'],['Mediterranean Apps','$12']],drinks:[['Champagne','$12'],['French Wines','$10'],['Classic Cocktails','$11']],rating:4.5,reviews:334,note:'Monte-Carlo born, Naples-raised. The branzino baked in sea salt is prepared tableside.',maps:'https://maps.google.com/?q=360+12th+Ave+S+Naples+FL'},
+  {id:'3s09',hoodId:'3rd-st',name:'The Dock at Crayton Cove',lat:26.1284,lng:-81.7999,hood:'12th Ave S',hh:'3:00–6:00 PM',vibeLabel:'Waterfront',vibeColor:'#0f766e',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Fresh Seafood','market'],['Fish Sandwich','$12'],['Crab Dip','$10']],drinks:[['Margaritas by Glass','$8'],['Pitcher of Margaritas','$25'],['Tropical Drinks','$8']],rating:4.3,reviews:1123,note:'Waterfront since 1976. Pull up by boat, watch dolphins at the dock, stay for sunset.',maps:'https://maps.google.com/?q=845+12th+Ave+S+Naples+FL'},
+  {id:'3s10',hoodId:'3rd-st',name:'Mediterrano',lat:26.1289,lng:-81.7982,hood:'3rd St S',hh:'4:00–6:00 PM',vibeLabel:'Mediterranean',vibeColor:'#1d4ed8',foodCats:['snacks','mains'],drinkTypes:['wine','cocktail'],food:[['Mediterranean Spreads','$10'],['Flatbreads','$11'],['Grilled Octopus','$14']],drinks:[['Spanish Wines','$9'],['Greek Cocktails','$10'],['Sangria','$8']],rating:4.4,reviews:412,note:'Coastal Mediterranean with flavors of Greece, Spain and Italy — all in one courtyard.',maps:'https://maps.google.com/?q=3rd+St+S+Naples+FL'},
+  {id:'3s11',hoodId:'3rd-st',name:'Bleu Provence',lat:26.1275,lng:-81.7999,hood:'8th St S',hh:'2:00–5:30 PM',vibeLabel:'French',vibeColor:'#1e40af',foodCats:['charcuterie','snacks'],drinkTypes:['wine','cocktail'],food:[['Cheese & Charcuterie','$18'],['Steak Tartare','$16'],['Tuna Crudo','$14']],drinks:[['Champagne','$12'],['Curated Wines','$9'],['Classic Cocktails','$10']],rating:4.7,reviews:529,note:'Wine Spectator Grand Award winner. French-inspired elegance just off 3rd Street.',maps:'https://maps.google.com/?q=1234+8th+St+S+Naples+FL'},
+  {id:'3s12',hoodId:'3rd-st',name:'Jane\'s Café on 3rd',lat:26.1288,lng:-81.7986,hood:'3rd St S',hh:'All Day',vibeLabel:'Café Bar',vibeColor:'#92400e',foodCats:['snacks','soups'],drinkTypes:['wine','beer'],food:[['Café Bites','$8'],['Soups','$7'],['Cheese Plates','$12']],drinks:[['House Wine','$6'],['Imported Beers','$5'],['Sangria','$7']],rating:4.2,reviews:389,note:'All-day happy hour at the bar. A sunny, peaceful spot on 3rd perfect for lingering.',maps:'https://maps.google.com/?q=1209+3rd+St+S+Naples+FL'},
+  {id:'3s13',hoodId:'3rd-st',name:'Handsome Harry\'s Third St Bistro',lat:26.1285,lng:-81.7983,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'American',vibeColor:'#4d7c0f',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Burgers','$12'],['Fish & Chips','$13'],['Loaded Nachos','$10']],drinks:[['Craft Drafts','$4'],['Well Cocktails','$7'],['Wine by Glass','$7']],rating:4.1,reviews:298,note:'Unpretentious American bistro on 3rd. Best burger in the neighborhood, hands down.',maps:'https://maps.google.com/?q=3rd+St+S+Naples+FL'},
+  {id:'3s15',hoodId:'3rd-st',name:'Old Naples Pub',lat:26.1265,lng:-81.7988,hood:'13th Ave S',hh:'All Day',vibeLabel:'Pub',vibeColor:'#92400e',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Pub Burgers','$11'],['Fish & Chips','$12'],['Wings (8pc)','$10']],drinks:[['Domestic Drafts','$3'],['Well Drinks','$4'],['Import Bottles','$5']],rating:4.0,reviews:712,note:'All-day happy hour pricing at a real neighborhood pub. No pretense, cold beer, good food.',maps:'https://maps.google.com/?q=255+13th+Ave+S+Naples+FL'}
+],
+'bayfront':[
+  {id:'bf01',hoodId:'bayfront',name:'Bayfront Bistro',lat:26.1401,lng:-81.7952,hood:'Bayfront Pl',hh:'3:00–6:00 PM',vibeLabel:'Waterfront',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['cocktail','beer'],food:[['Steamed Clams','$13'],['Crab Cakes','$14'],['Ahi Tuna Bites','$12']],drinks:[['Sangria','$8'],['Craft Beers','$5'],['Frozen Coladas','$9']],rating:4.2,reviews:934,note:'Front-row marina seat. Boats, sunsets, happy hour — the Naples holy trinity.',maps:'https://maps.google.com/?q=Bayfront+Place+Naples+FL'},
+  {id:'bf02',hoodId:'bayfront',name:'K-Rico Mexican Grill',lat:26.1400,lng:-81.7951,hood:'Bayfront Pl',hh:'12:00–6:00 PM',vibeLabel:'Mexican',vibeColor:'#b45309',foodCats:['tacos','snacks'],drinkTypes:['cocktail','beer'],food:[['Tacos','$4 ea'],['Totopos & Guac','$8'],['Quesadilla','$5']],drinks:[['House Margaritas','$6'],['Craft Beer','$5'],['Sangria','$8']],rating:4.1,reviews:534,note:'Vibrant open-air Mexican right on the waterfront. Spectacular sunset views from the patio.',maps:'https://maps.google.com/?q=Bayfront+Place+Naples+FL'},
+  {id:'bf03',hoodId:'bayfront',name:'Molto Trattoria',lat:26.1399,lng:-81.7950,hood:'Bayfront Pl',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','mains'],drinkTypes:['wine','beer'],food:[['Wood-Fired Pizza','$11'],['Gnocchi Bites','$10'],['Bruschetta','$7']],drinks:[['Italian Wine','$7'],['Peroni Draft','$5'],['Aperol Spritz','$8']],rating:4.3,reviews:478,note:'"Simply my mom in the kitchen." Authentic homemade Italian with a Bayfront view.',maps:'https://maps.google.com/?q=Bayfront+Naples+FL'},
+  {id:'bf04',hoodId:'bayfront',name:'M Waterfront Grille',lat:26.1612,lng:-81.8085,hood:'Venetian Bay',hh:'4:30–7:00 PM',vibeLabel:'Upscale',vibeColor:'#7c3aed',foodCats:['seafood','mains'],drinkTypes:['wine','cocktail'],food:[['Seared Scallops','$16'],['Brie en Croute','$13'],['Steak Bites','$15']],drinks:[['Sunset Rosé','$10'],['Waterfront Spritz','$11'],['Cognac','$15']],rating:4.5,reviews:748,note:'Venetian Bay views from every table. Golden hour here is genuinely unforgettable.',maps:'https://maps.google.com/?q=4236+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'bf05',hoodId:'bayfront',name:'Pazzo! Cucina Italiana',lat:26.1400,lng:-81.7948,hood:'Bayfront Pl',hh:'3:00–6:30 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','snacks'],drinkTypes:['wine','beer'],food:[['Apps 25% Off','25% off'],['Wood-Fired Pizza','$11'],['Calamari','$10']],drinks:[['All Drinks Discounted','discount'],['House Wine Bottle','75% off'],['Italian Beer','$5']],rating:4.3,reviews:612,note:'Bayfront Italian with all-day happy hour pricing and a wood-fired oven. A local staple.',maps:'https://maps.google.com/?q=853+5th+Ave+S+Naples+FL'},
+  {id:'bf06',hoodId:'bayfront',name:'Tavern on the Bay',lat:26.1395,lng:-81.7958,hood:'Crayton Cove',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Bar',vibeColor:'#0f766e',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Grouper Sandwich','$12'],['Wings','$10'],['Nachos','$9']],drinks:[['Draft Beers','$4'],['Well Drinks','$5'],['Frozen Cocktails','$8']],rating:4.1,reviews:445,note:'No-nonsense waterfront bar on the bay. Regulars have their spot, visitors get a great view.',maps:'https://maps.google.com/?q=Crayton+Cove+Naples+FL'},
+  {id:'bf07',hoodId:'bayfront',name:'Silver Spoon',lat:26.1402,lng:-81.7945,hood:'Bayfront Pl',hh:'3:30–6:30 PM',vibeLabel:'American',vibeColor:'#0369a1',foodCats:['mains','snacks'],drinkTypes:['cocktail','beer'],food:[['Crab-Stuffed Mushrooms','$12'],['Lobster Bisque','$9'],['Chicken Nachos','$10']],drinks:[['House Cocktails','$7'],['Craft Drafts','$5'],['Wine by Glass','$8']],rating:4.2,reviews:487,note:'A Bayfront staple for decades. Solid food, solid pours, great people-watching.',maps:'https://maps.google.com/?q=Bayfront+Place+Naples+FL'},
+  {id:'bf08',hoodId:'bayfront',name:'Limon Rooftop Bar',lat:26.1403,lng:-81.7943,hood:'Bayfront Pl',hh:'4:00–7:00 PM',vibeLabel:'Rooftop',vibeColor:'#be123c',foodCats:['snacks','charcuterie'],drinkTypes:['cocktail','wine'],food:[['Charcuterie Board','$15'],['Flatbread Bites','$10'],['Shrimp Skewers','$12']],drinks:[['Sunset Cocktails','$9'],['Rosé by Glass','$9'],['Craft Seltzers','$5']],rating:4.4,reviews:389,note:'Best rooftop views in all of Bayfront. Arrive early — it fills before 5 on weekends.',maps:'https://maps.google.com/?q=Bayfront+Place+Naples+FL'},
+  {id:'bf09',hoodId:'bayfront',name:'Bambu Tropical Bar',lat:26.1398,lng:-81.7953,hood:'Bayfront Pl',hh:'3:00–6:00 PM',vibeLabel:'Tropical Bar',vibeColor:'#f85520',foodCats:['snacks','mains'],drinkTypes:['cocktail','beer'],food:[['Conch Fritters','$9'],['Fish Tacos','$11'],['Tropical Nachos','$10']],drinks:[['Rum Cocktails','$7'],['Tropical Beers','$5'],['Frozen Drinks','$8']],rating:4.0,reviews:367,note:'Tropical waterfront bar on the 5th Ave South waterfront. Island vibes, marina views.',maps:'https://maps.google.com/?q=Bayfront+Naples+FL'},
+  {id:'bf10',hoodId:'bayfront',name:'Bayside Seafood Grill & Bar',lat:26.1618,lng:-81.8079,hood:'Venetian Bay',hh:'3:00–6:00 PM',vibeLabel:'Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['beer','cocktail','wine'],food:[['Oysters on Half Shell','$1.75 ea'],['Shrimp Cocktail','$12'],['Ceviche','$10']],drinks:[['Craft Drafts','$4'],['House Wine','$6'],['Mojitos','$8']],rating:4.3,reviews:1098,note:'Open-air Venetian Bay bar with a locals-know-it feel. Upper deck has the best view.',maps:'https://maps.google.com/?q=4270+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'bf11',hoodId:'bayfront',name:'FISH Restaurant',lat:26.1622,lng:-81.8072,hood:'Venetian Bay',hh:'3:00–6:00 PM',vibeLabel:'Seafood',vibeColor:'#0891b2',foodCats:['seafood','mains'],drinkTypes:['wine','beer','cocktail'],food:[['Half-Price Well & House Wine','50% off'],['$6 Bar Menu','$6'],['Grouper Bites','$12']],drinks:[['All Well & House Wine','50% off'],['Domestic Beer','50% off'],['Call Drinks','$6']],rating:4.3,reviews:678,note:'Village on Venetian Bay seafood spot. Half-price house wine and domestic beer daily.',maps:'https://maps.google.com/?q=4300+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'bf12',hoodId:'bayfront',name:'MiraMare Ristorante',lat:26.1615,lng:-81.8083,hood:'Venetian Bay',hh:'3:00–5:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['mains','pizza'],drinkTypes:['wine','cocktail'],food:[['$6 Pizzetta','$6'],['Small Plates','$6'],['Pasta Bites','$10']],drinks:[['Half-Price Drinks','50% off'],['Well & House Wine','50% off'],['Italian Beer','$5']],rating:4.3,reviews:512,note:'Half-price drinks on Venetian Bay. Come for the holiday boat parade — it passes right by.',maps:'https://maps.google.com/?q=4236+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'bf13',hoodId:'bayfront',name:'Dock at Crayton Cove',lat:26.1284,lng:-81.7999,hood:'Crayton Cove',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Classic',vibeColor:'#0f766e',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Fresh Seafood Daily','market'],['Fish Sandwich','$12'],['Conch Chowder','$8']],drinks:[['Margaritas by Glass','$8'],['Pitcher of Margaritas','$25'],['Tropical Drinks','$8']],rating:4.3,reviews:1123,note:'Naples waterfront since 1976. Arrive by boat or land — regulars do both. Dolphins daily.',maps:'https://maps.google.com/?q=845+12th+Ave+S+Naples+FL'},
+  {id:'bf15',hoodId:'bayfront',name:'Claw Bar at Bellasera',lat:26.1342,lng:-81.7966,hood:'9th St S',hh:'2:00–6:00 PM',vibeLabel:'Upscale Seafood',vibeColor:'#7c3aed',foodCats:['seafood','snacks'],drinkTypes:['cocktail','wine'],food:[['Seafood Towers','market'],['Premium Burgers','$14'],['Local Produce Apps','$12']],drinks:[['Signature Cocktails','$10'],['House Wines','$8'],['Craft Beers','$6']],rating:4.5,reviews:334,note:'Chic hotel seafood bar at Bellasera. Open kitchen seafood towers and stellar service.',maps:'https://maps.google.com/?q=221+9th+St+S+Naples+FL'}
+],
+'olde-naples':[
+  {id:'on01',hoodId:'olde-naples',name:'Bravo Cucina',lat:26.1353,lng:-81.7944,hood:'Olde Naples',hh:'2:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['snacks','charcuterie'],drinkTypes:['wine','cocktail'],food:[['Bruschetta Mista','$8'],['Arancini (4pc)','$10'],['Prosciutto e Melone','$12']],drinks:[['Aperol Spritz','$8'],['House Chianti','$6'],['Negroni','$9']],rating:4.4,reviews:742,note:'Exposed brick, candles in wine bottles, Sinatra playing. Nonna would approve.',maps:'https://maps.google.com/?q=Olde+Naples+FL'},
+  {id:'on02',hoodId:'olde-naples',name:'Veranda E',lat:26.1341,lng:-81.8024,hood:'Gulf Shore Blvd',hh:'2:00–5:00 PM',vibeLabel:'Date Night',vibeColor:'#be123c',foodCats:['seafood','snacks'],drinkTypes:['wine','cocktail'],food:[['Oysters Rockefeller','$14'],['Lobster Bisque','$11'],['Ricotta Crostini','$10']],drinks:[['Champagne Cocktails','$12'],['Rosé Flights','$18/3'],['Elderflower G&T','$11']],rating:4.6,reviews:423,note:'Intimate garden terrace under palms. First date or anniversary — equally magical.',maps:'https://maps.google.com/?q=1701+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'on03',hoodId:'olde-naples',name:'Bistro 821',lat:26.1353,lng:-81.7945,hood:'5th Ave S',hh:'4:30–6:00 PM',vibeLabel:'American',vibeColor:'#0891b2',foodCats:['seafood','mains'],drinkTypes:['cocktail','wine'],food:[['Sea Bass Bites','$14'],['Shrimp Prawns','$13'],['Crab Cake','$14']],drinks:[['Half-Price Drinks','50% off'],['House Wines','$8'],['Craft Cocktails','$10']],rating:4.4,reviews:789,note:'32 years on 5th. The miso-sake sea bass at half-price is extraordinary.',maps:'https://maps.google.com/?q=821+5th+Ave+S+Naples+FL'},
+  {id:'on04',hoodId:'olde-naples',name:'Fuse Global Cuisine',lat:26.1335,lng:-81.7996,hood:'Olde Naples',hh:'3:00–7:00 PM',vibeLabel:'Wine Bar',vibeColor:'#7c3aed',foodCats:['charcuterie','snacks'],drinkTypes:['wine','beer'],food:[['Artisan Cheese Board','$14'],['Charcuterie','$15'],['Bruschetta Duo','$9']],drinks:[['Natural Wines','$9'],['Sparkling Flights','$16/3'],['Beer Selection','$5']],rating:4.3,reviews:398,note:'Quiet, candlelit wine bar off the main drag. The kind of find you keep to yourself.',maps:'https://maps.google.com/?q=Olde+Naples+FL'},
+  {id:'on05',hoodId:'olde-naples',name:'Grappino di Nino',lat:26.1356,lng:-81.7998,hood:'9th St N',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['snacks','charcuterie'],drinkTypes:['wine','cocktail','beer'],food:[['Small Plates','$7–16'],['Bruschetta','$8'],['Charcuterie','$14']],drinks:[['Beers','$5'],['Wines by Glass','$7–9'],['Cocktails','$9']],rating:4.4,reviews:334,note:'Northern Italian wine bar one block from 5th. The rotating wine list is outstanding.',maps:'https://maps.google.com/?q=90+9th+St+N+Naples+FL'},
+  {id:'on06',hoodId:'olde-naples',name:'Yabba Island Grill',lat:26.1353,lng:-81.7955,hood:'5th Ave S',hh:'2:00–5:30 PM',vibeLabel:'Caribbean',vibeColor:'#f85520',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Stone Crab Claws','market'],['Coconut Shrimp','$11'],['Fish Tacos','$10']],drinks:[['House Wine','$4.95'],['Well Drinks','$3.95'],['Half-Price Food','50% off']],rating:4.2,reviews:678,note:'Caribbean-inspired with stone crab and tropical cocktails. Half off food during happy hour.',maps:'https://maps.google.com/?q=711+5th+Ave+S+Naples+FL'},
+  {id:'on08',hoodId:'olde-naples',name:'Del Mar Naples',lat:26.1353,lng:-81.7974,hood:'5th Ave S',hh:'4:00–6:00 PM',vibeLabel:'Mediterranean',vibeColor:'#0f766e',foodCats:['snacks','mains'],drinkTypes:['cocktail','beer','wine'],food:[['Turkish Flatbreads','$15'],['Dips & Spreads','50% off'],['Chilled Shellfish','$14']],drinks:[['$5 Off Cocktails','discount'],['Beers','$5'],['Wines by Glass','$5 off']],rating:4.5,reviews:445,note:'Med coastal from Greece to Morocco. The wood-fired dishes are the reason to come.',maps:'https://maps.google.com/?q=494+5th+Ave+S+Naples+FL'},
+  {id:'on09',hoodId:'olde-naples',name:'Yabba / Keewaydin\'s',lat:26.1353,lng:-81.7955,hood:'5th Ave S',hh:'2:00–5:00 PM',vibeLabel:'Seafood Bar',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['cocktail','beer'],food:[['Oysters on Half Shell','$2 ea'],['Stone Crab','market'],['Crab Rangoon','$9']],drinks:[['Tito\'s Martinis','$10'],['House Highs','$7'],['Cold Beers','$5']],rating:4.3,reviews:678,note:'Best happy hour deal on 5th — $2 oysters, $2 bar bites, $10 martinis. Locals love it.',maps:'https://maps.google.com/?q=711+5th+Ave+S+Naples+FL'},
+  {id:'on10',hoodId:'olde-naples',name:'Claw Bar at Bellasera',lat:26.1342,lng:-81.7966,hood:'9th St S',hh:'2:00–6:00 PM',vibeLabel:'Upscale Seafood',vibeColor:'#7c3aed',foodCats:['seafood','snacks'],drinkTypes:['cocktail','wine'],food:[['Seafood Tower','market'],['Premium Burgers','$14'],['Produce Apps','$12']],drinks:[['Signature Cocktails','$10'],['House Wines','$8'],['Craft Beers','$6']],rating:4.5,reviews:334,note:'Chic hotel bar in the Bellasera. Open kitchen and freshest seafood in Olde Naples.',maps:'https://maps.google.com/?q=221+9th+St+S+Naples+FL'},
+  {id:'on11',hoodId:'olde-naples',name:'BiCE Ristorante',lat:26.1353,lng:-81.7991,hood:'5th Ave S',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['snacks','mains'],drinkTypes:['wine','beer','cocktail'],food:[['Half-Price Entire Menu','50% off'],['Bruschetta','$7'],['Housemade Pasta','market']],drinks:[['House Wine','$5'],['Well Drinks','$5'],['Beers','$4']],rating:4.4,reviews:934,note:'Half off the ENTIRE menu — the most generous deal in Olde Naples. Book the bar.',maps:'https://maps.google.com/?q=300+5th+Ave+S+Naples+FL'},
+  {id:'on12',hoodId:'olde-naples',name:'Truluck\'s Stone Crab',lat:26.1350,lng:-81.7960,hood:'4th Ave S',hh:'4:30–6:30 PM',vibeLabel:'Upscale Seafood',vibeColor:'#0c4a6e',foodCats:['seafood','sushi'],drinkTypes:['cocktail','wine'],food:[['Stone Crab Lounge Menu','25% off'],['Sushi Rolls','$12'],['Oysters','$3 ea']],drinks:[['Half-Price Cocktails','50% off'],['Wine Bottles','25% off'],['Signature Drinks','$10']],rating:4.7,reviews:1456,note:'Stone crab from trap to table in 24 hours. Half-price cocktails in the Stone Crab Lounge.',maps:'https://maps.google.com/?q=698+4th+Ave+S+Naples+FL'},
+  {id:'on13',hoodId:'olde-naples',name:'Severn\'s South Waterfront',lat:26.1302,lng:-81.7994,hood:'Crayton Cove',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Bar',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['cocktail','beer','wine'],food:[['Oysters','$2 ea'],['Gulf Shrimp','$12'],['Ceviche','$11']],drinks:[['Craft Cocktails','$9'],['Draft Beers','$5'],['House Wine','$8']],rating:4.5,reviews:534,note:'Gorgeous waterfront bar on Naples Bay — consistently voted best in Olde Naples.',maps:'https://maps.google.com/?q=Crayton+Cove+Naples+FL'},
+  {id:'on14',hoodId:'olde-naples',name:'Caffe Milano',lat:26.1353,lng:-81.7948,hood:'5th Ave S',hh:'3:00–5:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','mains'],drinkTypes:['wine','cocktail','beer'],food:[['Half-Price Entire Menu','50% off'],['Pizza','$10'],['Bruschetta','$7']],drinks:[['House Wine','$5'],['Well Drinks','$5'],['Beers','$4']],rating:4.2,reviews:567,note:'Early dining half-off special is one of the best value stops in all of Olde Naples.',maps:'https://maps.google.com/?q=800+5th+Ave+S+Naples+FL'},
+  {id:'on15',hoodId:'olde-naples',name:'Old Naples Pub',lat:26.1265,lng:-81.7988,hood:'13th Ave S',hh:'All Day',vibeLabel:'Pub',vibeColor:'#92400e',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Pub Burgers','$11'],['Fish & Chips','$12'],['Wings (8pc)','$10']],drinks:[['Domestic Drafts','$3'],['Well Drinks','$4'],['Import Bottles','$5']],rating:4.0,reviews:712,note:'The furthest south bar in Olde Naples with the best prices. All-day happy hour, zero pretense.',maps:'https://maps.google.com/?q=255+13th+Ave+S+Naples+FL'}
+],
+'mercato':[
+  {id:'mc01',hoodId:'mercato',name:'The Pub Naples',lat:26.2419,lng:-81.7874,hood:'Mercato',hh:'2:00–7:00 PM',vibeLabel:'British Pub',vibeColor:'#92400e',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Scotch Eggs','$8'],['Bangers & Mash','$12'],['Chips & Dips','$7']],drinks:[['British Drafts','$5'],['Whiskey Shots','$6'],['Cider on Draft','$5']],rating:4.3,reviews:1122,note:'Dartboard, Premier League, zero judgment. British pub perfection in Naples.',maps:'https://maps.google.com/?q=9108+Strada+Pl+Naples+FL'},
+  {id:'mc03',hoodId:'mercato',name:'Burn by Rocky Patel',lat:26.2421,lng:-81.7876,hood:'Mercato',hh:'2:00–7:00 PM',vibeLabel:'Cigar Bar',vibeColor:'#1e1b4b',foodCats:['charcuterie','snacks'],drinkTypes:['cocktail'],food:[['Charcuterie Board','$16'],['Smoked Almonds','$6'],['Artisan Flatbread','$11']],drinks:[['50% off $14 & under','50% off'],['25% off $15 & over','25% off'],['Single Malts','$14']],rating:4.5,reviews:512,note:"Naples' most unique happy hour — 50% off drinks plus cigars at the Humidor discount.",maps:'https://maps.google.com/?q=9110+Strada+Pl+Naples+FL'},
+  {id:'mc04',hoodId:'mercato',name:'Cavo Lounge',lat:26.2419,lng:-81.7872,hood:'Mercato',hh:'4:00–7:00 PM',vibeLabel:'Mediterranean Lounge',vibeColor:'#1d4ed8',foodCats:['snacks','charcuterie'],drinkTypes:['cocktail','wine'],food:[['Mediterranean Mezze','$16'],['Flatbreads','$12'],['Burrata','$14']],drinks:[['Half-Price Cocktails','50% off'],['Half-Price Beer','50% off'],['Select Wine','50% off']],rating:4.4,reviews:276,note:'Mercato\'s nightclub by night, elegant lounge by day. The gazpacho service is extraordinary.',maps:'https://maps.google.com/?q=9108+Strada+Pl+Ste+14120+Naples+FL'},
+  {id:'mc05',hoodId:'mercato',name:'The 239 Naples',lat:26.2419,lng:-81.7870,hood:'Mercato',hh:'2:39–6:00 PM',vibeLabel:'New American',vibeColor:'#f85520',foodCats:['snacks','mains'],drinkTypes:['cocktail','beer','wine'],food:[['Shareables & Small Plates','$8–19'],['Ciabatta Beach Breads','$19–29'],['Happy Hour Entrees','$19–29']],drinks:[['Craft Cocktails','$10'],['House Martini/Manhattan','$7'],['Feature Wines','$6'],['Drafts','$5']],rating:4.3,reviews:512,note:'Daily 2:39 PM happy hour with $5 drafts and great food. Love the unique 2:39 start time.',maps:'https://maps.google.com/?q=9108+Strada+Pl+Naples+FL'},
+  {id:'mc06',hoodId:'mercato',name:'Bar Tulia Mercato',lat:26.2418,lng:-81.7868,hood:'Mercato',hh:'3:00–5:00 PM',vibeLabel:'Italian Bar',vibeColor:'#7c3aed',foodCats:['mains','snacks'],drinkTypes:['wine','beer','cocktail'],food:[['Pasta Power Hour','$13'],['Bar Bites','$8'],['Charcuterie','$12']],drinks:[['$5 off Wines & Cocktails','discount'],['50% off Beers','50% off'],['Spritzes','$8']],rating:4.5,reviews:512,note:'Sister to Osteria Tulia. The pasta power hour is the best deal in Mercato.',maps:'https://maps.google.com/?q=9118+Strada+Pl+Naples+FL'},
+  {id:'mc07',hoodId:'mercato',name:'Tap 42 Craft Kitchen',lat:26.2420,lng:-81.7872,hood:'Mercato',hh:'3:00–6:00 PM',vibeLabel:'Craft Beer',vibeColor:'#4d7c0f',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Bar Bites','$7.95–8.95'],['Sliders','$10'],['Loaded Fries','$9']],drinks:[['Craft Beer','$7'],['Spirits & Wine','$8'],['$4 off Cocktails','discount']],rating:4.2,reviews:678,note:'Extensive craft beer menu with solid bar food. Great patio for Mercato people-watching.',maps:'https://maps.google.com/?q=9118+Strada+Pl+Naples+FL'},
+  {id:'mc08',hoodId:'mercato',name:'Seasons 52',lat:26.2415,lng:-81.7865,hood:'Mercato',hh:'3:00–6:00 PM',vibeLabel:'American',vibeColor:'#0369a1',foodCats:['snacks','mains'],drinkTypes:['wine','cocktail'],food:[['Small Plates','$8'],['Seasonal Flatbreads','$14 w/ drink'],['Rotating Bites','$8']],drinks:[['Wines by Glass','$7'],['Sangria','$7'],['Cocktails','$7']],rating:4.3,reviews:876,note:'Seasonal menu changes constantly. Every happy hour visit brings something new to try.',maps:'https://maps.google.com/?q=8390+Tamiami+Trail+N+Naples+FL'},
+  {id:'mc09',hoodId:'mercato',name:'Beeline',lat:26.2417,lng:-81.7870,hood:'Mercato',hh:'2:00–6:00 PM',vibeLabel:'Cocktail Bar',vibeColor:'#be123c',foodCats:['snacks','charcuterie'],drinkTypes:['cocktail','beer'],food:[['Bar Snacks','$8'],['Flatbreads','$11'],['Charcuterie Cup','$10']],drinks:[['50% off Most Drinks','50% off'],['Espresso Martinis Thurs','$8'],['House Wines','$8']],rating:4.3,reviews:334,note:'50% off most drinks at Mercato. Thursday night $8 espresso martinis are legendary.',maps:'https://maps.google.com/?q=9115+Strada+Pl+Naples+FL'},
+  {id:'mc10',hoodId:'mercato',name:'Hampton Social',lat:26.2422,lng:-81.7868,hood:'Mercato',hh:'3:00–6:00 PM',vibeLabel:'Coastal American',vibeColor:'#0891b2',foodCats:['seafood','snacks'],drinkTypes:['cocktail','beer','wine'],food:[['Wagyu Tacos','$9'],['Guacamole','$8'],['Fresh Oysters','$1.50 ea']],drinks:[['Specialty Cocktails','$9'],['Beers','$6'],['Select Wines','$9']],rating:4.2,reviews:445,note:'$1.50 oysters and $9 cocktails. The rooftop patio is the place to be in Mercato.',maps:'https://maps.google.com/?q=Mercato+Naples+FL'},
+  {id:'mc11',hoodId:'mercato',name:'Old Vines Wine Bar',lat:26.2416,lng:-81.7874,hood:'Mercato',hh:'4:00–6:00 PM',vibeLabel:'Wine Bar',vibeColor:'#7c3aed',foodCats:['charcuterie','snacks'],drinkTypes:['wine','cocktail'],food:[['Charcuterie Boards','$15'],['Cheese Flights','$16'],['Flatbreads','$11']],drinks:[['Wine List Specials','discount'],['Craft Cocktails','$10'],['Champagne','$11']],rating:4.4,reviews:398,note:'Serious wine list in a relaxed Mercato setting. The sommelier picks are always exceptional.',maps:'https://maps.google.com/?q=Mercato+Naples+FL'},
+  {id:'mc12',hoodId:'mercato',name:"Pincher's Crab Shack",lat:26.2422,lng:-81.7862,hood:'Mercato',hh:'3:00–6:00 PM',vibeLabel:'Seafood',vibeColor:'#0f766e',foodCats:['seafood','soups'],drinkTypes:['beer','cocktail'],food:[['Snow Crab Legs','Mkt -15%'],['Clam Chowder','$7'],['Fried Shrimp','$11']],drinks:[['Beer Buckets','$16'],['Bay Breeze','$7'],['Bushwacker','$9']],rating:4.0,reviews:1243,note:'Loud, fun, unapologetically casual. The crab and cold beers at Mercato prices.',maps:'https://maps.google.com/?q=Mercato+Pinchers+Naples+FL'},
+  {id:'mc13',hoodId:'mercato',name:'Taberna Burntwood',lat:26.2418,lng:-81.7876,hood:'Mercato',hh:'11:00 AM–6:00 PM',vibeLabel:'Spanish Tapas',vibeColor:'#9f1239',foodCats:['snacks','mains'],drinkTypes:['beer','cocktail','wine'],food:[['Tapas Plates','$8–12'],['Patatas Bravas','$7'],['Croquetas','$8']],drinks:[['Bottle Beers','$4'],['Draft Beers','$5'],['House Wines','$7'],['Signature Cocktails','$9']],rating:4.2,reviews:334,note:'Spanish tapas with some of the longest happy hours in Mercato — 11 AM to 6 PM.',maps:'https://maps.google.com/?q=9110+Strada+Pl+Naples+FL'},
+  {id:'mc14',hoodId:'mercato',name:'Bha! Bha! Persian Bistro',lat:26.2416,lng:-81.7872,hood:'Mercato',hh:'4:30–7:00 PM',vibeLabel:'Persian',vibeColor:'#7c3aed',foodCats:['snacks','mains'],drinkTypes:['wine','cocktail'],food:[['Persian Flatbreads','$9'],['Hummus Trio','$10'],['Lamb Kebab Bites','$13']],drinks:[['Middle Eastern Wines','$9'],['Pomegranate Cocktails','$10'],['Draft Beer','$5']],rating:4.4,reviews:412,note:'A Mercato gem most visitors walk right past. The Persian flatbreads are extraordinary.',maps:'https://maps.google.com/?q=Mercato+Naples+FL'},
+  {id:'mc15',hoodId:'mercato',name:'Estia Greek Taverna',lat:26.2420,lng:-81.7864,hood:'Near Mercato',hh:'3:00–5:30 PM',vibeLabel:'Greek',vibeColor:'#1d4ed8',foodCats:['snacks','mains'],drinkTypes:['wine','cocktail'],food:[['Mezze Plates','$10'],['Saganaki','$11'],['Spanakopita','$9']],drinks:[['Cocktails & Martinis','$7–11'],['Greek Wines','$8'],['House Sangria','$8']],rating:4.3,reviews:389,note:'Greek taverna near Mercato. One of Naples\' finest Greek kitchens with a great happy hour.',maps:'https://maps.google.com/?q=8990+Fontana+Del+Sol+Way+Naples+FL'}
+],
+'vanderbilt':[
+  {id:'vb01',hoodId:'vanderbilt',name:'The Turtle Club',lat:26.2551,lng:-81.8181,hood:'Vanderbilt Beach',hh:'2:00–6:00 PM',vibeLabel:'Beachfront Fine Dining',vibeColor:'#f85520',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Conch Fritters','$9'],['Crab Cakes','$14'],['Fish Tacos (3)','$11']],drinks:[['Rum Punch','$7'],['Draft Beers','$4'],['Frozen Margaritas','$8']],rating:4.5,reviews:872,note:'Right on Vanderbilt Beach with Gulf views. Walk-up bar in beach attire is always welcome.',maps:'https://maps.google.com/?q=9225+Gulf+Shore+Dr+Naples+FL'},
+  {id:'vb02',hoodId:'vanderbilt',name:"Buzz's Lighthouse",lat:26.2549,lng:-81.8190,hood:'Vanderbilt Lagoon',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Classic',vibeColor:'#0369a1',foodCats:['seafood','mains'],drinkTypes:['beer','cocktail'],food:[['Grouper Reuben','$13'],['Clam Chowder','$8'],['Seafood Basket','$12']],drinks:[['Domestic Bottles','$3'],['Rum Cocktails','$6'],['House Wine','$6']],rating:4.2,reviews:498,note:'Family-owned since 1980 on Vanderbilt Lagoon. The grouper Reuben is a Naples legend.',maps:'https://maps.google.com/?q=9180+Gulf+Shore+Dr+Naples+FL'},
+  {id:'vb03',hoodId:'vanderbilt',name:'Ario at JW Marriott',lat:26.2544,lng:-81.8184,hood:'Vanderbilt Beach',hh:'3:30–6:30 PM',vibeLabel:'Luxury Resort Bar',vibeColor:'#7c3aed',foodCats:['seafood','charcuterie'],drinkTypes:['cocktail','wine'],food:[['Seafood Tower (half)','$38'],['Wagyu Carpaccio','$18'],['Truffle Deviled Eggs','$12']],drinks:[['Sommelier Picks','$12'],['Craft Martinis','$13'],['Honey Old Fashioned','$14']],rating:4.7,reviews:612,note:"Resort-level luxury without the stuffiness. If you're impressing someone, this is it.",maps:'https://maps.google.com/?q=280+Vanderbilt+Beach+Rd+Naples+FL'},
+  {id:'vb04',hoodId:'vanderbilt',name:'Gumbo Limbo at Ritz-Carlton',lat:26.2537,lng:-81.8197,hood:'Vanderbilt Beach',hh:'11:00 AM–5:00 PM',vibeLabel:'Beach Bar',vibeColor:'#f85520',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Fish Tacos','$12'],['Conch Fritters','$11'],['Burgers','$14']],drinks:[['Frozen Cocktails','$12'],['Trouble in Paradise','$13'],['Cold Beers','$7']],rating:4.4,reviews:734,note:'Toes-in-the-sand bar at the Ritz-Carlton. The frozen cocktails and conch fritters are the move.',maps:'https://maps.google.com/?q=280+Vanderbilt+Beach+Rd+Naples+FL'},
+  {id:'vb05',hoodId:'vanderbilt',name:'Bayside Seafood Grill',lat:26.1618,lng:-81.8079,hood:'Venetian Bay',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['beer','cocktail','wine'],food:[['Oysters on Half Shell','$1.50 ea'],['Shrimp Cocktail','$12'],['Ceviche','$10']],drinks:[['Craft Drafts','$4'],['House Wine','$6'],['Mojitos','$8']],rating:4.3,reviews:1204,note:'Open-air Venetian Bay bar. The upper deck at sunset is one of Naples\' best happy hour seats.',maps:'https://maps.google.com/?q=4270+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'vb06',hoodId:'vanderbilt',name:'Mantra at Naples Grande',lat:26.2476,lng:-81.8163,hood:'Clam Pass',hh:'3:00–7:00 PM',vibeLabel:'Resort Lounge',vibeColor:'#1e1b4b',foodCats:['snacks','charcuterie'],drinkTypes:['cocktail','wine'],food:[['Bar Bites','$10'],['Cheese & Charcuterie','$15'],['Sushi Bites','$12']],drinks:[['Drink Discounts','discount'],['Wine by Glass','$9'],['Specialty Cocktails','$11']],rating:4.3,reviews:445,note:'Naples Grande lobby lounge with live music Fridays. The private beach tram is a bonus.',maps:'https://maps.google.com/?q=475+Seagate+Dr+Naples+FL'},
+  {id:'vb07',hoodId:'vanderbilt',name:'LaPlaya Beach Bar',lat:26.2530,lng:-81.8178,hood:'Vanderbilt Beach',hh:'3:00–6:00 PM',vibeLabel:'Beach Resort Bar',vibeColor:'#f85520',foodCats:['snacks','seafood'],drinkTypes:['cocktail','beer'],food:[['Beach Bites','$10'],['Coconut Shrimp','$12'],['Fish Bites','$11']],drinks:[['Tropical Cocktails','$10'],['Cold Beers','$6'],['Frozen Drinks','$10']],rating:4.2,reviews:389,note:'Boutique hotel beach bar — less crowded than the Ritz but just as beautiful.',maps:'https://maps.google.com/?q=9891+Gulf+Shore+Dr+Naples+FL'},
+  {id:'vb08',hoodId:'vanderbilt',name:'Da Ru Ma Japanese Steakhouse',lat:26.2548,lng:-81.8175,hood:'Vanderbilt Beach',hh:'4:00–6:00 PM',vibeLabel:'Japanese',vibeColor:'#9f1239',foodCats:['sushi','mains'],drinkTypes:['cocktail','beer'],food:[['Sushi Rolls','$10'],['Edamame','$5'],['Gyoza','$8']],drinks:[['House Sake','$7'],['Japanese Beer','$5'],['Classic Cocktails','$8']],rating:4.3,reviews:567,note:'Teppanyaki and sushi right near Vanderbilt Beach. Happy hour sushi rolls are a steal.',maps:'https://maps.google.com/?q=Vanderbilt+Beach+Rd+Naples+FL'},
+  {id:'vb09',hoodId:'vanderbilt',name:'The Sandbar at Delnor-Wiggins',lat:26.2614,lng:-81.8205,hood:'Wiggins Pass',hh:'11:00 AM–6:00 PM',vibeLabel:'State Park Bar',vibeColor:'#4d7c0f',foodCats:['snacks','seafood'],drinkTypes:['beer','cocktail'],food:[['Fish Tacos','$10'],['Conch Fritters','$9'],['Nachos','$8']],drinks:[['Cold Beers','$4'],['Rum Cocktails','$6'],['Frozen Cocktails','$7']],rating:4.0,reviews:312,note:'Bar inside Delnor-Wiggins State Park. The most scenic happy hour perch in all of Naples.',maps:'https://maps.google.com/?q=Delnor+Wiggins+Pass+State+Park+Naples+FL'},
+  {id:'vb10',hoodId:'vanderbilt',name:'Trattoria Abruzzo',lat:26.2478,lng:-81.8035,hood:'Near Vanderbilt',hh:'3:00–5:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','mains'],drinkTypes:['wine','beer'],food:[['Pizza Bites','$10'],['Bruschetta','$7'],['Calamari','$10']],drinks:[['House Wine','$7'],['Craft Beer','$5'],['Aperol Spritz','$8']],rating:4.3,reviews:445,note:'Authentic Italian near Vanderbilt Beach Rd. The pizza and pasta are made from scratch daily.',maps:'https://maps.google.com/?q=2359+Vanderbilt+Beach+Rd+Naples+FL'},
+  {id:'vb11',hoodId:'vanderbilt',name:'Jack\'s Seafood Bar & Grill',lat:26.2489,lng:-81.7945,hood:'Near Vanderbilt',hh:'3:00–7:00 PM',vibeLabel:'Seafood Bar',vibeColor:'#0f766e',foodCats:['seafood','mains'],drinkTypes:['beer','cocktail'],food:[['Peel-n-Eat Shrimp 25% off','25% off'],['Grouper Sandwich','$12'],['Fish Tacos','$10']],drinks:[['$1 off Beers','discount'],['$1 off House Wine','discount'],['$1 off Wells & Calls','discount']],rating:4.1,reviews:334,note:'25% off shrimp and $1 off everything. One of the most consistent happy hours near Vanderbilt.',maps:'https://maps.google.com/?q=975+Imperial+Golf+Course+Blvd+Naples+FL'},
+  {id:'vb13',hoodId:'vanderbilt',name:'MiraMare Ristorante',lat:26.1615,lng:-81.8083,hood:'Venetian Bay',hh:'3:00–5:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','mains'],drinkTypes:['wine','cocktail'],food:[['$6 Pizzetta','$6'],['Small Plates','$6'],['Antipasto Bites','$9']],drinks:[['Half-Price Drinks','50% off'],['House Wines','50% off'],['Italian Beer','$5']],rating:4.3,reviews:512,note:'Village on Venetian Bay Italian. The holiday boat parade passes right by this patio.',maps:'https://maps.google.com/?q=4236+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'vb14',hoodId:'vanderbilt',name:'Coconut Jack\'s Waterfront',lat:26.2602,lng:-81.8185,hood:'Wiggins Pass',hh:'11:00 AM–5:00 PM',vibeLabel:'Tiki Bar',vibeColor:'#b45309',foodCats:['seafood','snacks'],drinkTypes:['cocktail','beer'],food:[['Coconut Shrimp','$11'],['Fish Tacos','$10'],['Nachos','$9']],drinks:[['Rum Runners','$7'],['Cold Beers','$4'],['Frozen Cocktails','$8']],rating:4.1,reviews:445,note:'Waterfront tiki bar at Wiggins Pass. Arrive by boat or pull up in the car — both welcome.',maps:'https://maps.google.com/?q=Wiggins+Pass+Naples+FL'},
+  {id:'vb15',hoodId:'vanderbilt',name:'Flippers on the Bay',lat:26.2611,lng:-81.8199,hood:'Wiggins Pass',hh:'11:00 AM–6:00 PM',vibeLabel:'Casual Waterfront',vibeColor:'#0f766e',foodCats:['seafood','mains'],drinkTypes:['beer','cocktail'],food:[['Grouper Sandwich','$13'],['Seafood Platter','$14'],['Conch Chowder','$7']],drinks:[['Cold Drafts','$4'],['Rum Cocktails','$6'],['House Wine','$6']],rating:4.2,reviews:378,note:'All-outdoor dining on the bay near Wiggins Pass. The Sunday brunch is worth the drive.',maps:'https://maps.google.com/?q=Wiggins+Pass+Rd+Naples+FL'}
+],
+'tin-city':[
+  {id:'tc01',hoodId:'tin-city',name:'Riverwalk at Tin City',lat:26.1350,lng:-81.7912,hood:'Tin City',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Seafood',vibeColor:'#0f766e',foodCats:['seafood','soups'],drinkTypes:['beer','cocktail'],food:[['Apps (5 for $5)','$5 ea'],['Jambalaya Bites','$8'],['Grouper Tacos','$10']],drinks:[['2-for-1 Drinks','2-for-1'],['Draft Beers','$4'],['Rum Cocktails','$6']],rating:4.2,reviews:889,note:'100% open-air waterfront at 1200 5th Ave S. 2-for-1 drinks and dolphin sightings daily.',maps:'https://maps.google.com/?q=1200+5th+Ave+S+Naples+FL'},
+  {id:'tc02',hoodId:'tin-city',name:'Pinchers Crab Shack',lat:26.1348,lng:-81.7911,hood:'Tin City',hh:'All Day',vibeLabel:'Seafood',vibeColor:'#b45309',foodCats:['seafood','snacks'],drinkTypes:['beer','cocktail'],food:[['2-for-1 Oysters 3–6 PM','2-for-1'],['Clams & Shrimp','99¢ ea'],['Wings (6pc)','99¢ ea']],drinks:[['2-for-1 Domestics','2-for-1'],['House Wine','2-for-1'],['Well Cocktails','2-for-1']],rating:4.1,reviews:1243,note:'All-day 2-for-1 drinks and 99¢ oysters at 3 PM. The best value in all of Tin City.',maps:'https://maps.google.com/?q=1200+5th+Ave+S+Naples+FL'},
+  {id:'tc03',hoodId:'tin-city',name:'Marker 36 Marina Bar',lat:26.1347,lng:-81.7912,hood:'Tin City',hh:'2:00–6:00 PM',vibeLabel:'Marina Bar',vibeColor:'#0369a1',foodCats:['seafood','mains'],drinkTypes:['beer','cocktail'],food:[['Smoked Fish Dip','$9'],['Grouper Sandwich','$13'],['Shrimp Basket','$12']],drinks:[['Rum Drinks','$6'],['Beer Buckets (6)','$18'],['Painkillers','$8']],rating:4.3,reviews:567,note:'Pull up by boat or truck — both equally welcome. Watch the fishing boats come in.',maps:'https://maps.google.com/?q=Tin+City+1200+5th+Ave+S+Naples+FL'},
+  {id:'tc04',hoodId:'tin-city',name:"Captain Brien's",lat:26.1345,lng:-81.7914,hood:'Tin City',hh:'2:00–7:00 PM',vibeLabel:'Oyster Bar',vibeColor:'#0f766e',foodCats:['seafood','snacks'],drinkTypes:['beer','cocktail'],food:[['Oysters on Half Shell','$1.75 ea'],['Crab Claws','$14'],['Fried Oysters','$12']],drinks:[['Local Craft Drafts','$4'],['Tiki Cocktails','$8'],['Frozen Painkillers','$9']],rating:4.1,reviews:743,note:'Best oyster deal at Tin City — $1.75 each all day. Go early before they sell out.',maps:'https://maps.google.com/?q=Tin+City+Naples+FL'},
+  {id:'tc05',hoodId:'tin-city',name:'Naples Crab Company',lat:26.1348,lng:-81.7911,hood:'Tin City',hh:'3:00–7:00 PM',vibeLabel:'Crab House',vibeColor:'#0f766e',foodCats:['seafood','soups'],drinkTypes:['beer','wine'],food:[['Snow Crab Legs','Mkt -10%'],['Crab Bisque','$8'],['Steamed Oysters','$13']],drinks:[['Draft Lagers','$4'],['House White Wine','$6'],['Lemon Drop','$7']],rating:4.1,reviews:445,note:'If you\'re at Tin City for crab, this is the stop. Fresh off the boat, best prices around.',maps:'https://maps.google.com/?q=Tin+City+Naples+FL'},
+  {id:'tc06',hoodId:'tin-city',name:'The Fish House at Tin City',lat:26.1351,lng:-81.7908,hood:'Tin City',hh:'3:00–6:00 PM',vibeLabel:'Seafood Shack',vibeColor:'#b45309',foodCats:['seafood','mains'],drinkTypes:['beer','cocktail'],food:[['Fish & Chips','$12'],['Clam Strips','$10'],['Shrimp Cocktail','$13']],drinks:[['Import Bottles','$4'],['House Sangria','$7'],['Fish Bowl Cocktail','$10']],rating:4.0,reviews:556,note:"No-nonsense fish house with waterfront deck. Locals' choice for fresh grouper.",maps:'https://maps.google.com/?q=Tin+City+Naples+FL'},
+  {id:'tc07',hoodId:'tin-city',name:'Tin City Waterfront Shops Bar',lat:26.1349,lng:-81.7910,hood:'Tin City',hh:'12:00–6:00 PM',vibeLabel:'Old Florida',vibeColor:'#92400e',foodCats:['seafood','snacks'],drinkTypes:['beer','cocktail'],food:[['Stone Crab Claws','Mkt -20%'],['Fried Grouper Bites','$11'],['Conch Chowder','$7']],drinks:[['Florida Drafts','$4'],['Rum Runners','$7'],['Wine by Glass','$6']],rating:4.2,reviews:889,note:'Most authentic Old Florida vibe in all of Naples. Stone crab 20% off all happy hour.',maps:'https://maps.google.com/?q=1200+5th+Ave+S+Naples+FL'},
+  {id:'tc08',hoodId:'tin-city',name:'Boathouse on Naples Bay',lat:26.1355,lng:-81.7905,hood:'Gordon River',hh:'3:30–5:30 PM',vibeLabel:'Waterfront Classic',vibeColor:'#0369a1',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Coconut Shrimp','$11'],['Grouper Sandwich','$12'],['Crab Dip','$9']],drinks:[['Happy Hour Favorites','$8'],['Draft Beers','$5'],['Wine by Glass','$8']],rating:4.3,reviews:678,note:'Gangway Lounge has the best waterfront bar seats. Lido deck overlooking Naples Bay is magic.',maps:'https://maps.google.com/?q=975+6th+Ave+S+Naples+FL'},
+  {id:'tc09',hoodId:'tin-city',name:'Mr Big Fish',lat:26.1346,lng:-81.7916,hood:'Tin City Area',hh:'11:00 AM–5:00 PM',vibeLabel:'Casual Seafood',vibeColor:'#4d7c0f',foodCats:['seafood','mains'],drinkTypes:['beer','cocktail'],food:[['Fried Shrimp Basket','$10'],['Grouper Bites','$11'],['Fish Sandwich','$10']],drinks:[['Cold Beers','$3'],['Well Drinks','$4'],['Frozen Cocktails','$6']],rating:4.0,reviews:389,note:'No-frills local seafood shack near Tin City. The cheapest cold beers and freshest fish.',maps:'https://maps.google.com/?q=Tin+City+Area+Naples+FL'},
+  {id:'tc10',hoodId:'tin-city',name:'Nosh on Naples Bay',lat:26.1352,lng:-81.7907,hood:'Gordon River',hh:'3:00–6:00 PM',vibeLabel:'Gastropub',vibeColor:'#0891b2',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail','wine'],food:[['Elevated Bar Bites','$9'],['Craft Sliders','$10'],['Charcuterie Cup','$10']],drinks:[['Craft Beers','$5'],['Specialty Cocktails','$9'],['Wine by Glass','$8']],rating:4.3,reviews:312,note:'Elevated gastropub right on Naples Bay. Great craft beer selection in a waterfront setting.',maps:'https://maps.google.com/?q=Naples+Bay+Resort+FL'},
+  {id:'tc11',hoodId:'tin-city',name:'Tavern on the Bay',lat:26.1395,lng:-81.7958,hood:'Crayton Cove',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Bar',vibeColor:'#0f766e',foodCats:['mains','seafood'],drinkTypes:['beer','cocktail'],food:[['Grouper Sandwich','$12'],['Wings','$10'],['Conch Fritters','$9']],drinks:[['Draft Beers','$4'],['Well Cocktails','$5'],['Frozen Drinks','$8']],rating:4.1,reviews:445,note:'Bay-side bar near Tin City with a casual crowd and great waterfront seats.',maps:'https://maps.google.com/?q=Crayton+Cove+Naples+FL'},
+  {id:'tc12',hoodId:'tin-city',name:'The Syren Oyster & Cocktail',lat:26.1340,lng:-81.7920,hood:'Near Tin City',hh:'3:00–6:00 PM',vibeLabel:'Oyster Bar',vibeColor:'#1d4ed8',foodCats:['seafood','snacks'],drinkTypes:['cocktail','wine','beer'],food:[['Raw Oysters','$2 ea'],['Ceviche','$12'],['Smoked Fish Dip','$9']],drinks:[['Craft Cocktails','$9'],['Natural Wines','$8'],['Local Drafts','$5']],rating:4.4,reviews:334,note:'Craft cocktail oyster bar near the Gordon River. One of Naples\' most exciting new spots.',maps:'https://maps.google.com/?q=Naples+FL+Oyster+Bar'},
+  {id:'tc13',hoodId:'tin-city',name:'Naples Bay Resort Bar',lat:26.1358,lng:-81.7900,hood:'Gordon River',hh:'3:00–7:00 PM',vibeLabel:'Resort Bar',vibeColor:'#7c3aed',foodCats:['snacks','seafood'],drinkTypes:['cocktail','beer','wine'],food:[['Resort Bites','$11'],['Shrimp Skewers','$12'],['Crab Dip','$10']],drinks:[['Specialty Cocktails','$10'],['Draft Beers','$5'],['Wine by Glass','$9']],rating:4.2,reviews:289,note:'Full marina resort on Gordon River. Private marina access and one of the longest happy hours.',maps:'https://maps.google.com/?q=Naples+Bay+Resort+1500+5th+Ave+S+Naples+FL'},
+  {id:'tc15',hoodId:'tin-city',name:'Bayfront Spirits & Eats',lat:26.1401,lng:-81.7952,hood:'Bayfront',hh:'3:00–7:00 PM',vibeLabel:'Cocktail Bar',vibeColor:'#0369a1',foodCats:['snacks','mains'],drinkTypes:['cocktail','beer'],food:[['Craft Sliders','$10'],['Loaded Nachos','$9'],['Ceviche','$11']],drinks:[['Craft Cocktails','$9'],['Local Drafts','$5'],['Wine by Glass','$7']],rating:4.0,reviews:267,note:'Craft cocktail bar on Bayfront with solid happy hour bites. Close to Tin City.',maps:'https://maps.google.com/?q=Bayfront+Place+Naples+FL'}
+],
+'north-naples':[
+  {id:'nn02',hoodId:'north-naples',name:'Pub 32 Irish Gastropub',lat:26.2091,lng:-81.7749,hood:'North Naples',hh:'3:00–7:00 PM',vibeLabel:'Irish Pub',vibeColor:'#166534',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Fish & Chips','$11'],['Irish Nachos','$9'],['Shepherd\'s Pie Bites','$10']],drinks:[['Guinness Pint','$5'],['Irish Whiskey','$6'],['Cider','$5']],rating:4.3,reviews:612,note:'Authentic Irish pub energy with a Naples twist. Great for a pint and proper pub grub.',maps:'https://maps.google.com/?q=8823+Tamiami+Trail+N+Naples+FL'},
+  {id:'nn03',hoodId:'north-naples',name:'Bonefish Grill',lat:26.2105,lng:-81.7754,hood:'North Naples',hh:'4:00–6:30 PM',vibeLabel:'Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['cocktail','wine'],food:[['Bang Bang Shrimp','$10'],['Crab-Stuffed Mushrooms','$11'],['Ahi Tuna Sashimi','$13']],drinks:[['Signature Cocktails','$7'],['House Wines','$6'],['Craft Beers','$4']],rating:4.3,reviews:1245,note:'Bang Bang Shrimp at happy hour prices is one of the best deals in North Naples.',maps:'https://maps.google.com/?q=Bonefish+Grill+North+Naples+FL'},
+  {id:'nn04',hoodId:'north-naples',name:'Tacos & Tequila North',lat:26.2094,lng:-81.7751,hood:'North Naples',hh:'11:00 AM–6:00 PM',vibeLabel:'Mexican',vibeColor:'#b45309',foodCats:['tacos','snacks'],drinkTypes:['cocktail'],food:[['Tacos','$4 ea'],['Totopos & Guac','$8'],['Flautas','$5']],drinks:[['Draft Beers','$4'],['House Margaritas','$6'],['Craft Margaritas','$8']],rating:4.2,reviews:712,note:'Bar-only all-day happy hour with $4 tacos and $6 margaritas. Lively and loud.',maps:'https://maps.google.com/?q=8971+Tamiami+Trail+N+Naples+FL'},
+  {id:'nn05',hoodId:'north-naples',name:'Bone Hook Brewing Co.',lat:26.2078,lng:-81.7740,hood:'North Naples',hh:'3:00–6:00 PM',vibeLabel:'Craft Brewery',vibeColor:'#92400e',foodCats:['snacks','mains'],drinkTypes:['beer'],food:[['Bar Bites','$9'],['Soft Pretzels','$7'],['Wings (8pc)','$10']],drinks:[['$2 off Draft Beers','discount'],['House Wines','$2 off'],['Well Liquor','$2 off']],rating:4.4,reviews:445,note:'Award-winning local brewery in North Naples. $2 off everything — best brewery happy hour.',maps:'https://maps.google.com/?q=1514+Immokalee+Rd+Naples+FL'},
+  {id:'nn06',hoodId:'north-naples',name:'Yard House',lat:26.2096,lng:-81.7762,hood:'North Naples',hh:'3:00–6:00 PM',vibeLabel:'Sports Bar',vibeColor:'#0891b2',foodCats:['snacks','mains','tacos'],drinkTypes:['beer','cocktail'],food:[['Korean BBQ Tacos','$10'],['Loaded Nachos','$11'],['Wings (8pc)','$10']],drinks:[['Half-Yard Drafts','$5'],['House Cocktails','$7'],['Craft Seltzers','$4']],rating:4.1,reviews:897,note:'100+ beers on tap and a massive menu. Perfect if your group can\'t agree on anything.',maps:'https://maps.google.com/?q=Yard+House+North+Naples+FL'},
+  {id:'nn08',hoodId:'north-naples',name:'Osteria Capri',lat:26.2083,lng:-81.7753,hood:'North Naples',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['mains','snacks'],drinkTypes:['wine','cocktail'],food:[['Homemade Pasta Bites','$10'],['Bruschetta','$7'],['Caprese','$11']],drinks:[['Italian Wines','$8'],['Limoncello','$5'],['Aperol Spritz','$7']],rating:4.4,reviews:389,note:'Family-run Italian trattoria in North Naples. The homemade pasta is the real deal.',maps:'https://maps.google.com/?q=North+Naples+Italian+FL'},
+  {id:'nn09',hoodId:'north-naples',name:'Fleming\'s Prime Steakhouse',lat:26.2088,lng:-81.7745,hood:'North Naples',hh:'4:00–6:00 PM',vibeLabel:'Steakhouse',vibeColor:'#1e1b4b',foodCats:['mains','snacks'],drinkTypes:['cocktail','wine'],food:[['Prime Beef Sliders','$14'],['Lobster Bisque','$10'],['Crispy Shrimp','$12']],drinks:[['Signature Cocktails','$9'],['Premium Wines','$9'],['Craft Beers','$5']],rating:4.5,reviews:789,note:'Upscale steakhouse happy hour with $9 cocktails and wines. North Naples at its finest.',maps:'https://maps.google.com/?q=Fleming\'s+Steakhouse+Naples+FL'},
+  {id:'nn10',hoodId:'north-naples',name:'Bokamper\'s Sports Bar',lat:26.2101,lng:-81.7768,hood:'North Naples',hh:'11:00 AM–6:00 PM',vibeLabel:'Sports Bar',vibeColor:'#4d7c0f',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Wings (6pc)','$7'],['Nachos','$9'],['Burger & Fries','$11']],drinks:[['Domestics','$2.50'],['Imports','$3.50'],['Well Drinks','$3.50']],rating:4.0,reviews:1124,note:'All-day happy hour with the cheapest beer prices in North Naples. 40 TVs, zero pretense.',maps:'https://maps.google.com/?q=Bokampers+North+Naples+FL'},
+  {id:'nn11',hoodId:'north-naples',name:'Tavern on the Bay North',lat:26.2095,lng:-81.7758,hood:'North Naples',hh:'3:00–6:00 PM',vibeLabel:'American Bar',vibeColor:'#0369a1',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail','wine'],food:[['Bar Bites','$8'],['Wings','$10'],['Sliders','$9']],drinks:[['$5 off Cocktails','discount'],['Draft Beers','$4'],['Wine by Glass','$7']],rating:4.1,reviews:334,note:'Solid neighborhood bar in North Naples. Regulars have their stools — very welcoming crowd.',maps:'https://maps.google.com/?q=North+Naples+Bar+FL'},
+  {id:'nn12',hoodId:'north-naples',name:'Wynn\'s Market Bar',lat:26.2098,lng:-81.7758,hood:'North Naples',hh:'3:00–6:00 PM',vibeLabel:'Local',vibeColor:'#166534',foodCats:['charcuterie','snacks'],drinkTypes:['beer','wine'],food:[['Deli Board','$10'],['Housemade Soup','$6'],['Cheese & Crackers','$7']],drinks:[['Craft Beers','$4'],['Natural Wines','$7'],['Local Ciders','$5']],rating:4.2,reviews:278,note:"Hidden bar inside a neighborhood market. A secret only locals know — and they like it that way.",maps:'https://maps.google.com/?q=Wynn\'s+Market+North+Naples+FL'},
+  {id:'nn13',hoodId:'north-naples',name:'Cavo Lounge',lat:26.2419,lng:-81.7872,hood:'Mercato',hh:'4:00–7:00 PM',vibeLabel:'Mediterranean Lounge',vibeColor:'#1d4ed8',foodCats:['snacks','charcuterie'],drinkTypes:['cocktail','wine'],food:[['Mediterranean Mezze','$16'],['Flatbreads','$12'],['Burrata','$14']],drinks:[['Half-Price Cocktails','50% off'],['Half-Price Beer','50% off'],['Select Wine','50% off']],rating:4.4,reviews:276,note:'Mercato\'s most electric lounge. Half off everything at happy hour — come early for a table.',maps:'https://maps.google.com/?q=9108+Strada+Pl+Naples+FL'},
+  {id:'nn14',hoodId:'north-naples',name:'Kabooki Sushi',lat:26.2083,lng:-81.7747,hood:'North Naples',hh:'4:00–6:00 PM',vibeLabel:'Japanese',vibeColor:'#be123c',foodCats:['sushi','snacks'],drinkTypes:['cocktail','beer','wine'],food:[['Sushi Rolls','$10'],['Edamame','$4'],['Gyoza','$7']],drinks:[['House Sake','$6'],['Japanese Beer','$4'],['Sake Cocktails','$8']],rating:4.3,reviews:512,note:'One of Naples\' best sushi spots with a genuine happy hour menu. The rolls are exceptional.',maps:'https://maps.google.com/?q=North+Naples+Sushi+FL'},
+  {id:'nn15',hoodId:'north-naples',name:'North Naples Brewing',lat:26.2102,lng:-81.7763,hood:'North Naples',hh:'2:00–6:00 PM',vibeLabel:'Craft Brewery',vibeColor:'#92400e',foodCats:['snacks','mains'],drinkTypes:['beer'],food:[['Soft Pretzels & Cheese','$7'],['Beer-Battered Fries','$6'],['Wings (6pc)','$9']],drinks:[['Any Pint','$4'],['Beer Flight (4)','$9'],['Seasonal Sours','$5']],rating:4.3,reviews:445,note:'Community taproom with 16 rotating taps. Talk to locals who\'ve lived here their whole lives.',maps:'https://maps.google.com/?q=North+Naples+Brewing+FL'}
+],
+'park-shore':[
+  {id:'ps01',hoodId:'park-shore',name:'M Waterfront Grille',lat:26.1612,lng:-81.8085,hood:'Venetian Bay',hh:'4:30–7:00 PM',vibeLabel:'Upscale',vibeColor:'#7c3aed',foodCats:['seafood','mains'],drinkTypes:['wine','cocktail'],food:[['Seared Scallops','$16'],['Brie en Croute','$13'],['Steak Bites','$15']],drinks:[['Sunset Rosé','$10'],['Waterfront Spritz','$11'],['Cognac','$15']],rating:4.5,reviews:748,note:'Contemporary American on Venetian Bay. Golden hour from the terrace is unforgettable.',maps:'https://maps.google.com/?q=4236+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'ps02',hoodId:'park-shore',name:'Bayside Seafood Grill',lat:26.1618,lng:-81.8079,hood:'Venetian Bay',hh:'3:00–6:00 PM',vibeLabel:'Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['beer','cocktail','wine'],food:[['Oysters on Half Shell','$1.75 ea'],['Shrimp Cocktail','$12'],['Ceviche','$10']],drinks:[['Craft Drafts','$4'],['House Wine','$6'],['Mojitos','$8']],rating:4.3,reviews:1098,note:'Open-air Venetian Bay bar. The upper deck at 4 PM with a cold drink is peak Naples.',maps:'https://maps.google.com/?q=4270+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'ps03',hoodId:'park-shore',name:'FISH Restaurant',lat:26.1622,lng:-81.8072,hood:'Venetian Bay',hh:'3:00–6:00 PM',vibeLabel:'Upscale Seafood',vibeColor:'#0891b2',foodCats:['seafood','mains'],drinkTypes:['wine','beer','cocktail'],food:[['Half-Price Well','50% off'],['$6 Bar Menu','$6'],['Grouper Bites','$12']],drinks:[['All House Wine','50% off'],['Domestic Beer','50% off'],['Call Drinks','$6']],rating:4.3,reviews:678,note:'Pacific Rim-inspired seafood at Venetian Bay. Half-price house wine daily — hard to beat.',maps:'https://maps.google.com/?q=4300+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'ps04',hoodId:'park-shore',name:'MiraMare Ristorante',lat:26.1615,lng:-81.8083,hood:'Venetian Bay',hh:'3:00–5:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','mains'],drinkTypes:['wine','cocktail'],food:[['$6 Pizzetta','$6'],['Small Plates','$6'],['Antipasto','$9']],drinks:[['Half-Price Drinks','50% off'],['House Wines','50% off'],['Italian Beer','$5']],rating:4.3,reviews:512,note:'Italian right on Venetian Bay. The holiday boat parade passes this patio every December.',maps:'https://maps.google.com/?q=4236+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'ps05',hoodId:'park-shore',name:'Café & Bar Lurcat',lat:26.1609,lng:-81.8090,hood:'Park Shore',hh:'3:00–5:30 PM',vibeLabel:'Wine Bar',vibeColor:'#be123c',foodCats:['charcuterie','snacks'],drinkTypes:['wine','cocktail'],food:[['Charcuterie Board','$16'],['Duck Confit Crostini','$13'],['Burrata','$14']],drinks:[['Curated Wines','$9'],['Craft Cocktails','$11'],['Champagne Splits','$12']],rating:4.5,reviews:521,note:'Intimate and excellent. The kind of bar discovery that makes a trip to Naples unforgettable.',maps:'https://maps.google.com/?q=Bar+Lurcat+Naples+FL'},
+  {id:'ps06',hoodId:'park-shore',name:'Chez Boet',lat:26.1605,lng:-81.8088,hood:'Park Shore',hh:'3:00–6:00 PM',vibeLabel:'French Bistro',vibeColor:'#1e40af',foodCats:['soups','snacks'],drinkTypes:['wine','cocktail'],food:[['French Onion Soup','$9'],['Croque Monsieur Bites','$10'],['Pâté Maison','$12']],drinks:[['Bordeaux by Glass','$10'],['Kir Royale','$9'],['French 75','$11']],rating:4.4,reviews:312,note:'A genuine French bistro in Park Shore. The onion soup alone is worth coming for.',maps:'https://maps.google.com/?q=Park+Shore+Naples+FL'},
+  {id:'ps07',hoodId:'park-shore',name:'The Dock at Crayton Cove',lat:26.1284,lng:-81.7999,hood:'Crayton Cove',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Classic',vibeColor:'#0f766e',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Fresh Catch Daily','market'],['Fish Sandwich','$12'],['Conch Chowder','$8']],drinks:[['Margaritas','$8'],['Pitcher Margs','$25'],['Tropical Drinks','$8']],rating:4.3,reviews:1123,note:'Naples waterfront dining since 1976. Dock seating with Naples Bay views is pure paradise.',maps:'https://maps.google.com/?q=845+12th+Ave+S+Naples+FL'},
+  {id:'ps08',hoodId:'park-shore',name:'Pelican Bay Beach Bar',lat:26.2534,lng:-81.8168,hood:'Pelican Bay',hh:'4:00–7:00 PM',vibeLabel:'Beach Bar',vibeColor:'#f85520',foodCats:['seafood','snacks'],drinkTypes:['cocktail','wine'],food:[['Gulf Shrimp Ceviche','$11'],['Clam Chowder','$8'],['Crab Mushrooms','$13']],drinks:[['White Sangria','$8'],['Pelican Bay Sunset','$10'],['House Wines','$7']],rating:4.5,reviews:398,note:'Ride the beach tram from the Pelican Bay Club. Sophisticated waterfront without any attitude.',maps:'https://maps.google.com/?q=Pelican+Bay+Beach+Naples+FL'},
+  {id:'ps09',hoodId:'park-shore',name:'L\'Auberge on 5th',lat:26.1353,lng:-81.7965,hood:'5th Ave S',hh:'3:00–5:30 PM',vibeLabel:'French',vibeColor:'#1e40af',foodCats:['snacks','charcuterie'],drinkTypes:['wine','cocktail'],food:[['French Cheese Board','$15'],['Escargot Bites','$12'],['Duck Liver Pâté','$13']],drinks:[['Champagne','$11'],['French Wines','$9'],['Classic Cocktails','$10']],rating:4.5,reviews:389,note:'Classic French dining just off Park Shore. The cheese board and Champagne is perfection.',maps:'https://maps.google.com/?q=5th+Ave+S+Naples+FL'},
+  {id:'ps10',hoodId:'park-shore',name:'HB\'s on the Gulf',lat:26.1535,lng:-81.8158,hood:'Naples Beach Hotel',hh:'2:39–6:00 PM',vibeLabel:'Beach Bar',vibeColor:'#f85520',foodCats:['snacks','seafood'],drinkTypes:['cocktail','beer'],food:[['Beach Bites','$8'],['Gulf Shrimp','$12'],['Fish Tacos','$10']],drinks:[['Craft Cocktails','$10'],['Cold Beers','$5'],['Frozen Drinks','$8']],rating:4.3,reviews:445,note:'Beach bar at the historic Naples Beach Hotel. The 2:39 happy hour start is a nice detail.',maps:'https://maps.google.com/?q=Naples+Beach+Hotel+Naples+FL'},
+  {id:'ps11',hoodId:'park-shore',name:'Tavern on the Bay',lat:26.1395,lng:-81.7958,hood:'Crayton Cove',hh:'3:00–6:00 PM',vibeLabel:'Waterfront',vibeColor:'#0369a1',foodCats:['mains','seafood'],drinkTypes:['beer','cocktail'],food:[['Grouper Sandwich','$12'],['Seafood Apps','$10'],['Wings','$10']],drinks:[['Draft Beers','$4'],['House Cocktails','$7'],['Wine by Glass','$7']],rating:4.1,reviews:356,note:'Bay-side waterfront bar a short drive from Park Shore with consistent happy hour deals.',maps:'https://maps.google.com/?q=Crayton+Cove+Naples+FL'},
+  {id:'ps12',hoodId:'park-shore',name:'Konrad\'s Seafood',lat:26.1620,lng:-81.8076,hood:'Venetian Bay',hh:'3:00–6:00 PM',vibeLabel:'Seafood',vibeColor:'#0f766e',foodCats:['seafood','mains'],drinkTypes:['beer','wine'],food:[['Grouper Specialties','market'],['Crab Cakes','$13'],['Seafood Chowder','$8']],drinks:[['Draft Lagers','$4'],['House Wine','$6'],['Bloody Mary','$7']],rating:4.2,reviews:512,note:'Neighborhood seafood spot on Venetian Bay. Half the tourists miss it — all the better.',maps:'https://maps.google.com/?q=Venetian+Bay+Naples+FL'},
+  {id:'ps13',hoodId:'park-shore',name:'Park Shore Resort Bar',lat:26.1615,lng:-81.8080,hood:'Park Shore',hh:'3:00–7:00 PM',vibeLabel:'Resort Bar',vibeColor:'#1d4ed8',foodCats:['snacks','mains'],drinkTypes:['cocktail','beer'],food:[['Resort Bites','$10'],['Flatbreads','$11'],['Cheese Board','$13']],drinks:[['Specialty Cocktails','$9'],['Draft Beers','$5'],['Wine by Glass','$8']],rating:4.1,reviews:234,note:'Quiet resort bar on Park Shore with Venetian Bay access. Relaxed crowd, good pours.',maps:'https://maps.google.com/?q=Park+Shore+Naples+FL'},
+  {id:'ps14',hoodId:'park-shore',name:'Bleu Provence',lat:26.1275,lng:-81.7999,hood:'8th St S',hh:'2:00–5:30 PM',vibeLabel:'French',vibeColor:'#1e40af',foodCats:['charcuterie','snacks'],drinkTypes:['wine','cocktail'],food:[['Cheese & Charcuterie','$18'],['Steak Tartare','$16'],['Tuna Crudo','$14']],drinks:[['Champagne','$12'],['Curated Wines','$9'],['Classic Cocktails','$10']],rating:4.7,reviews:529,note:'Wine Spectator Grand Award winner. One of the most elegant happy hours in all of Naples.',maps:'https://maps.google.com/?q=1234+8th+St+S+Naples+FL'},
+  {id:'ps15',hoodId:'park-shore',name:'Sea Salt',lat:26.1291,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'Fine Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['wine','beer','cocktail'],food:[['Oysters on Half Shell','$2.50 ea'],['Tuna Tartare','$16'],['Shrimp Cocktail','$14']],drinks:[['Half-Price Wines','50% off'],['Half-Price Beer','50% off'],['Half-Price Cocktails','50% off']],rating:4.6,reviews:987,note:'Award-winning chef Fabrizio Aielli. Half off everything — one of the finest happy hours in Naples.',maps:'https://maps.google.com/?q=1186+3rd+St+S+Naples+FL'}
+],
+'pier-area':[
+  {id:'pa01',hoodId:'pier-area',name:'Naples Beach Hotel Tiki Bar',lat:26.1265,lng:-81.8062,hood:'Naples Beach',hh:'2:00–6:00 PM',vibeLabel:'Historic Tiki Bar',vibeColor:'#f85520',foodCats:['snacks','seafood'],drinkTypes:['cocktail','beer'],food:[['Coconut Shrimp','$10'],['Fish Bites','$9'],['Nachos','$8']],drinks:[['Tiki Drinks','$8'],['Beer Buckets (4)','$14'],['Frozen Daiquiris','$7']],rating:4.3,reviews:723,note:'Historic Naples Beach Hotel beach bar since 1946. The tiki drinks and Gulf sunset: priceless.',maps:'https://maps.google.com/?q=851+Gulf+Shore+Blvd+N+Naples+FL'},
+  {id:'pa02',hoodId:'pier-area',name:'Lowdermilk Beach Bar',lat:26.1275,lng:-81.8073,hood:'Lowdermilk Park',hh:'4:00–7:00 PM',vibeLabel:'Beach Bar',vibeColor:'#b45309',foodCats:['snacks'],drinkTypes:['cocktail','beer'],food:[['Nachos','$10'],['Hot Dogs','$4'],['Crab Dip','$9']],drinks:[['Well Drinks','$5'],['Domestic Bottles','$3'],['Tropical Cocktails','$7']],rating:4.0,reviews:389,note:'Free public beach bar at Lowdermilk Park. Zero pretense, all sunset, pure Naples.',maps:'https://maps.google.com/?q=Lowdermilk+Park+Naples+FL'},
+  {id:'pa03',hoodId:'pier-area',name:'Sunset Watch Bar',lat:26.1281,lng:-81.8055,hood:'Naples Pier Area',hh:'3:30–7:00 PM',vibeLabel:'Sunset Bar',vibeColor:'#be123c',foodCats:['seafood','snacks'],drinkTypes:['cocktail','wine','beer'],food:[['Gulf Shrimp','$11'],['Fish Dip','$8'],['Flatbreads','$10']],drinks:[['Sunset Cocktails','$8'],['Wine Flights','$14/3'],['Craft Beers','$5']],rating:4.2,reviews:512,note:'Faces due west. Happy hour ends at 7 for a reason — stay for the full sunset.',maps:'https://maps.google.com/?q=Naples+Beach+FL'},
+  {id:'pa04',hoodId:'pier-area',name:'Cosmos on Fifth',lat:26.1289,lng:-81.8045,hood:'Near Pier',hh:'3:00–6:00 PM',vibeLabel:'Casual Upscale',vibeColor:'#0369a1',foodCats:['seafood','mains'],drinkTypes:['cocktail','wine'],food:[['Ahi Tuna Stack','$14'],['Calamari','$11'],['Lobster Bisque','$11']],drinks:[['Craft Cocktails','$10'],['Wines by Glass','$9'],['House Sangria','$8']],rating:4.3,reviews:487,note:'One block from the pier with great patio seating. Perfect first stop before the sunset crawl.',maps:'https://maps.google.com/?q=Naples+Pier+Area+FL'},
+  {id:'pa05',hoodId:'pier-area',name:'Ridgway Bar & Grill',lat:26.1275,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'American',vibeColor:'#92400e',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Crispy Calamari','$10'],['Ahi Tuna Bites','$13'],['BBQ Flatbread','$11']],drinks:[['Draft Beers','$4'],['Classic Cocktails','$8'],['House Wine','$7']],rating:4.2,reviews:445,note:'Beautiful garden courtyard on 3rd Street, walking distance from the pier. Local institution.',maps:'https://maps.google.com/?q=1300+3rd+St+S+Naples+FL'},
+  {id:'pa06',hoodId:'pier-area',name:'Old Naples Pub',lat:26.1265,lng:-81.7988,hood:'13th Ave S',hh:'All Day',vibeLabel:'Pub',vibeColor:'#4d7c0f',foodCats:['mains','snacks'],drinkTypes:['beer','cocktail'],food:[['Pub Burgers','$11'],['Fish & Chips','$12'],['Wings (8pc)','$10']],drinks:[['Domestic Drafts','$3'],['Well Drinks','$4'],['Import Bottles','$5']],rating:4.0,reviews:712,note:'All-day happy hour pricing, cheapest pints near the pier. No attitude, great cold beer.',maps:'https://maps.google.com/?q=255+13th+Ave+S+Naples+FL'},
+  {id:'pa07',hoodId:'pier-area',name:'HB\'s on the Gulf',lat:26.1265,lng:-81.8058,hood:'Naples Beach',hh:'2:39–6:00 PM',vibeLabel:'Beach Bar',vibeColor:'#f85520',foodCats:['snacks','seafood'],drinkTypes:['cocktail','beer'],food:[['Gulf Shrimp','$12'],['Fish Tacos','$10'],['Coconut Shrimp','$11']],drinks:[['Craft Cocktails','$10'],['Cold Beers','$5'],['Frozen Drinks','$8']],rating:4.3,reviews:445,note:'Naples Beach Hotel pool bar facing the Gulf. The view at sunset is the main attraction.',maps:'https://maps.google.com/?q=Naples+Beach+Hotel+FL'},
+  {id:'pa08',hoodId:'pier-area',name:'Vergina',lat:26.1353,lng:-81.7955,hood:'5th Ave S',hh:'3:30–5:00 PM',vibeLabel:'Mediterranean',vibeColor:'#1d4ed8',foodCats:['snacks','mains'],drinkTypes:['wine','cocktail'],food:[['Mezze Platter','$12'],['Spanakopita','$9'],['Lamb Skewers','$13']],drinks:[['House Wine','$5'],['Cocktails','$8'],['Imported Beer','$5']],rating:4.4,reviews:521,note:'Live entertainment and patio dining on 5th Ave, close to the pier area. Great at sunset.',maps:'https://maps.google.com/?q=700+5th+Ave+S+Naples+FL'},
+  {id:'pa09',hoodId:'pier-area',name:'Barbatella',lat:26.1276,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'Italian',vibeColor:'#9f1239',foodCats:['pizza','snacks'],drinkTypes:['wine','beer','cocktail'],food:[['Wood-Fired Pizza','$5 per slice HH'],['Bruschetta','$5'],['Bar Bites','$4–5']],drinks:[['Half-Price Cocktails','50% off'],['Beer & Wine','50% off'],['Free Hors d\'oeuvres','free w/ drink']],rating:4.5,reviews:712,note:'3rd Street Italian with wood-burning oven. Free hors d\'oeuvres with any drink — walk to pier after.',maps:'https://maps.google.com/?q=1290+3rd+St+S+Naples+FL'},
+  {id:'pa10',hoodId:'pier-area',name:'Sea Salt',lat:26.1291,lng:-81.7984,hood:'3rd St S',hh:'3:00–6:00 PM',vibeLabel:'Fine Seafood',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['wine','beer','cocktail'],food:[['Oysters on Half Shell','$2.50 ea'],['Tuna Tartare','$16'],['Shrimp Cocktail','$14']],drinks:[['Half-Price Wines','50% off'],['Half-Price Beer','50% off'],['Half-Price Cocktails','50% off']],rating:4.6,reviews:987,note:'Half-off everything at one of Naples\' finest restaurants — walking distance from the pier.',maps:'https://maps.google.com/?q=1186+3rd+St+S+Naples+FL'},
+  {id:'pa11',hoodId:'pier-area',name:'Dock at Crayton Cove',lat:26.1284,lng:-81.7999,hood:'12th Ave S',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Classic',vibeColor:'#0f766e',foodCats:['seafood','mains'],drinkTypes:['cocktail','beer'],food:[['Fresh Catch Daily','market'],['Conch Chowder','$8'],['Fish Sandwich','$12']],drinks:[['Margaritas','$8'],['Marg Pitcher','$25'],['Tropical Drinks','$8']],rating:4.3,reviews:1123,note:'Walk from the pier to this 1976 waterfront institution. Arrive by boat if you can.',maps:'https://maps.google.com/?q=845+12th+Ave+S+Naples+FL'},
+  {id:'pa12',hoodId:'pier-area',name:'La Salière',lat:26.1280,lng:-81.7990,hood:'12th Ave S',hh:'3:00–4:45 PM',vibeLabel:'Mediterranean',vibeColor:'#be123c',foodCats:['seafood','mains'],drinkTypes:['wine','cocktail'],food:[['Half-Price Menu','50% off'],['Branzino al Sale','market'],['Mediterranean Apps','$12']],drinks:[['Champagne','$12'],['French Wines','$10'],['Cocktails','$11']],rating:4.5,reviews:334,note:'Monte-Carlo elegance near the pier. Branzino baked in sea salt, tableside presentation.',maps:'https://maps.google.com/?q=360+12th+Ave+S+Naples+FL'},
+  {id:'pa13',hoodId:'pier-area',name:'The Bevy',lat:26.1280,lng:-81.7990,hood:'12th Ave S',hh:'3:00–6:00 PM',vibeLabel:'New American',vibeColor:'#0891b2',foodCats:['tacos','snacks'],drinkTypes:['wine','cocktail'],food:[['Tacos','$3–6 ea'],['Bar Bites','$8'],['Seasonal Apps','$10']],drinks:[['Select Wines','$1/oz'],['Spirits','$6'],['Craft Cocktails','$9']],rating:4.4,reviews:612,note:'Vertical garden courtyard just off 3rd. Unique indoor-outdoor design — one of Naples\' best.',maps:'https://maps.google.com/?q=360+12th+Ave+S+Naples+FL'},
+  {id:'pa14',hoodId:'pier-area',name:'Seasons 52',lat:26.1291,lng:-81.8048,hood:'Near Pier',hh:'4:00–6:30 PM',vibeLabel:'American',vibeColor:'#0369a1',foodCats:['snacks','mains'],drinkTypes:['wine','cocktail'],food:[['Seasonal Flatbreads','$9'],['Spicy Tuna Roll','$12'],['Grilled Asparagus','$7']],drinks:[['Featured Wines','$6'],['Craft Cocktails','$8'],['Artisan Beers','$5']],rating:4.3,reviews:876,note:'Seasonal menu means happy hour bites change constantly. Always something new to discover.',maps:'https://maps.google.com/?q=Seasons+52+Naples+FL'},
+  {id:'pa15',hoodId:'pier-area',name:'Seventh South Waterfront',lat:26.1302,lng:-81.7994,hood:'Crayton Cove',hh:'3:00–6:00 PM',vibeLabel:'Waterfront Bar',vibeColor:'#0369a1',foodCats:['seafood','snacks'],drinkTypes:['cocktail','beer','wine'],food:[['Oysters','$2 ea'],['Shrimp Cocktail','$12'],['Ceviche','$11']],drinks:[['Craft Cocktails','$9'],['Draft Beers','$5'],['House Wine','$8']],rating:4.5,reviews:534,note:'Gorgeous waterfront bar on Naples Bay. Walk from the pier along the waterfront — worth it.',maps:'https://maps.google.com/?q=Crayton+Cove+Naples+FL'}
+]
+};
+
+// Dynamic stop times - generated from selected start time
+function minsToTime(m){
+  var h=Math.floor(m/60),min=m%60,ampm=h>=12?'PM':'AM';
+  h=h%12||12;
+  return h+':'+(min<10?'0':'')+min+' '+ampm;
+}
+function getStartMins(){
+  if(startTime){
+    var parts=startTime.split(':');
+    return parseInt(parts[0])*60+(parseInt(parts[1])||0);
+  }
+  return 15*60; // default 3pm
+}
+function buildStopTimes(venues){
+  // Each stop: arrive during HH, stay 75 mins, 15 min travel gap
+  var stopDuration=45, travelGap=15;
+  var times=[];
+  var cursor=getStartMins();
+  for(var i=0;i<venues.length;i++){
+    var v=venues[i];
+    var hhParts=v.hh.split(/[\u2013\u2014-]/);
+    var hhStart=hhParts[0]?timeToMins(hhParts[0].trim()):cursor;
+    var hhEnd=hhParts[1]?timeToMins(hhParts[1].trim()):cursor+120;
+    // Arrive at the later of cursor or HH start
+    var arrive=Math.max(cursor,hhStart);
+    // Don't arrive after HH ends - flag it
+    var late=arrive>=hhEnd;
+    var depart=arrive+stopDuration;
+    times.push({
+      arr:minsToTime(arrive),
+      dep:minsToTime(depart),
+      hhStart:hhStart,
+      hhEnd:hhEnd,
+      late:late
+    });
+    cursor=depart+travelGap;
+  }
+  return times;
+}
+
+const DAYDEALS={
+'5a01':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'5a02':{mon:[['Monday Prime Bites','$14'],['Craft Martini','$10']],tue:[['Tasting Tuesday','$15'],['Premium Wines','$10']],wed:[['Wine Wednesday Curated','$12'],['Steak Bites','$14']],thu:[['Thursday Luxury Hour','$12'],['Lobster Bites','$16']],fri:[['Friday Signature Cocktails','$12'],['Stone Crab App','$16']],sat:[['Weekend Decadence','$14'],['Caviar Bump add-on','$18']],sun:[['Sunday Social Apps','$13'],['Champagne Brunch','$14']]},
+'5a03':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'5a04':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'5a05':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'5a06':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'5a07':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'5a08':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'5a09':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'5a10':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'5a11':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'5a12':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'5a13':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'5a14':{mon:[['Monday Prime Bites','$14'],['Craft Martini','$10']],tue:[['Tasting Tuesday','$15'],['Premium Wines','$10']],wed:[['Wine Wednesday Curated','$12'],['Steak Bites','$14']],thu:[['Thursday Luxury Hour','$12'],['Lobster Bites','$16']],fri:[['Friday Signature Cocktails','$12'],['Stone Crab App','$16']],sat:[['Weekend Decadence','$14'],['Caviar Bump add-on','$18']],sun:[['Sunday Social Apps','$13'],['Champagne Brunch','$14']]},
+'5a15':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'3s01':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'3s02':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s03':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'3s04':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s05':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'3s06':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s07':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s08':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s09':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'3s10':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s11':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s12':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s13':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'3s14':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'3s15':{mon:[['Monday Night Pints $3','$3'],['Wings 6pc','$7']],tue:[['Trivia Tuesday $4 beers','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$8'],['Import Beers','$4']],thu:[['Thursday Throwback $3 drafts','$3'],['Sliders (3)','$9']],fri:[['Friday Afternoon Pints','$4'],['Fish & Chips','$11']],sat:[['Weekend Pitchers','$14'],['Pub Burger','$11']],sun:[['Sunday Session $3 domestics','$3'],['Brunch Bites','$9']]},
+'bf01':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'bf02':{mon:[['Monday Margs $6','$6'],['Quesadilla','$7']],tue:[['Taco Tuesday $2 tacos','$2 ea'],['$5 Margaritas','$5']],wed:[['Wing Wednesday Jalapeño','$8'],['Corona $3','$3']],thu:[['Thirsty Thursday Margs','$6'],['Guac & Chips','$7']],fri:[['Friday Fiesta Cocktails','$8'],['Street Tacos 3 for $9','$9']],sat:[['Weekend Bottomless Margs','$22'],['Nachos Supreme','$10']],sun:[['Sunday Brunch Chilaquiles','$11'],['Michelada','$7']]},
+'bf03':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'bf04':{mon:[['Monday Prime Bites','$14'],['Craft Martini','$10']],tue:[['Tasting Tuesday','$15'],['Premium Wines','$10']],wed:[['Wine Wednesday Curated','$12'],['Steak Bites','$14']],thu:[['Thursday Luxury Hour','$12'],['Lobster Bites','$16']],fri:[['Friday Signature Cocktails','$12'],['Stone Crab App','$16']],sat:[['Weekend Decadence','$14'],['Caviar Bump add-on','$18']],sun:[['Sunday Social Apps','$13'],['Champagne Brunch','$14']]},
+'bf05':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'bf06':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'bf07':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'bf08':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'bf09':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'bf10':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'bf11':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'bf12':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'bf13':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'bf14':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'bf15':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'on01':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'on02':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'on03':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'on04':{mon:[['Monday Wine Flight','$14/3'],['Cheese Board','$13']],tue:[['Tuesday Bubbles','$9'],['Bruschetta','$7']],wed:[['Wine Wednesday Half-Price','50% off'],['Charcuterie','$14']],thu:[['Thursday Sommelier Pick','$10'],['Flatbread','$10']],fri:[['Friday Rosé All Day','$9'],['Cheese Flight','$16/3']],sat:[['Weekend Champagne','$12'],['Artisan Board','$15']],sun:[['Sunday Sip & Relax','$8'],['Crostini Plate','$9']]},
+'on05':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'on06':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'on07':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'on08':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'on09':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'on10':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'on11':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'on12':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'on13':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'on14':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'on15':{mon:[['Monday Night Pints $3','$3'],['Wings 6pc','$7']],tue:[['Trivia Tuesday $4 beers','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$8'],['Import Beers','$4']],thu:[['Thursday Throwback $3 drafts','$3'],['Sliders (3)','$9']],fri:[['Friday Afternoon Pints','$4'],['Fish & Chips','$11']],sat:[['Weekend Pitchers','$14'],['Pub Burger','$11']],sun:[['Sunday Session $3 domestics','$3'],['Brunch Bites','$9']]},
+'mc01':{mon:[['Monday Night Pints $3','$3'],['Wings 6pc','$7']],tue:[['Trivia Tuesday $4 beers','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$8'],['Import Beers','$4']],thu:[['Thursday Throwback $3 drafts','$3'],['Sliders (3)','$9']],fri:[['Friday Afternoon Pints','$4'],['Fish & Chips','$11']],sat:[['Weekend Pitchers','$14'],['Pub Burger','$11']],sun:[['Sunday Session $3 domestics','$3'],['Brunch Bites','$9']]},
+'mc02':{mon:[['Monday Margs $6','$6'],['Quesadilla','$7']],tue:[['Taco Tuesday $2 tacos','$2 ea'],['$5 Margaritas','$5']],wed:[['Wing Wednesday Jalapeño','$8'],['Corona $3','$3']],thu:[['Thirsty Thursday Margs','$6'],['Guac & Chips','$7']],fri:[['Friday Fiesta Cocktails','$8'],['Street Tacos 3 for $9','$9']],sat:[['Weekend Bottomless Margs','$22'],['Nachos Supreme','$10']],sun:[['Sunday Brunch Chilaquiles','$11'],['Michelada','$7']]},
+'mc03':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc04':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc05':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc06':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'mc07':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc08':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc09':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc10':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc11':{mon:[['Monday Wine Flight','$14/3'],['Cheese Board','$13']],tue:[['Tuesday Bubbles','$9'],['Bruschetta','$7']],wed:[['Wine Wednesday Half-Price','50% off'],['Charcuterie','$14']],thu:[['Thursday Sommelier Pick','$10'],['Flatbread','$10']],fri:[['Friday Rosé All Day','$9'],['Cheese Flight','$16/3']],sat:[['Weekend Champagne','$12'],['Artisan Board','$15']],sun:[['Sunday Sip & Relax','$8'],['Crostini Plate','$9']]},
+'mc12':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'mc13':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc14':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'mc15':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'vb01':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'vb02':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'vb03':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'vb04':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'vb05':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'vb06':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'vb07':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'vb08':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'vb09':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'vb10':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'vb11':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'vb12':{mon:[['Monday Wine Flight','$14/3'],['Cheese Board','$13']],tue:[['Tuesday Bubbles','$9'],['Bruschetta','$7']],wed:[['Wine Wednesday Half-Price','50% off'],['Charcuterie','$14']],thu:[['Thursday Sommelier Pick','$10'],['Flatbread','$10']],fri:[['Friday Rosé All Day','$9'],['Cheese Flight','$16/3']],sat:[['Weekend Champagne','$12'],['Artisan Board','$15']],sun:[['Sunday Sip & Relax','$8'],['Crostini Plate','$9']]},
+'vb13':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'vb14':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'vb15':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'tc01':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'tc02':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'tc03':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'tc04':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'tc05':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'tc06':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'tc07':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'tc08':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'tc09':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'tc10':{mon:[['Monday Night Pints $3','$3'],['Wings 6pc','$7']],tue:[['Trivia Tuesday $4 beers','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$8'],['Import Beers','$4']],thu:[['Thursday Throwback $3 drafts','$3'],['Sliders (3)','$9']],fri:[['Friday Afternoon Pints','$4'],['Fish & Chips','$11']],sat:[['Weekend Pitchers','$14'],['Pub Burger','$11']],sun:[['Sunday Session $3 domestics','$3'],['Brunch Bites','$9']]},
+'tc11':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'tc12':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'tc13':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'tc14':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'tc15':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'nn01':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'nn02':{mon:[['Monday Night Pints $3','$3'],['Wings 6pc','$7']],tue:[['Trivia Tuesday $4 beers','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$8'],['Import Beers','$4']],thu:[['Thursday Throwback $3 drafts','$3'],['Sliders (3)','$9']],fri:[['Friday Afternoon Pints','$4'],['Fish & Chips','$11']],sat:[['Weekend Pitchers','$14'],['Pub Burger','$11']],sun:[['Sunday Session $3 domestics','$3'],['Brunch Bites','$9']]},
+'nn03':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'nn04':{mon:[['Monday Margs $6','$6'],['Quesadilla','$7']],tue:[['Taco Tuesday $2 tacos','$2 ea'],['$5 Margaritas','$5']],wed:[['Wing Wednesday Jalapeño','$8'],['Corona $3','$3']],thu:[['Thirsty Thursday Margs','$6'],['Guac & Chips','$7']],fri:[['Friday Fiesta Cocktails','$8'],['Street Tacos 3 for $9','$9']],sat:[['Weekend Bottomless Margs','$22'],['Nachos Supreme','$10']],sun:[['Sunday Brunch Chilaquiles','$11'],['Michelada','$7']]},
+'nn05':{mon:[['Monday Pint Night','$4'],['Soft Pretzels','$6']],tue:[['Tuesday Tasting Flight','$9'],['Beer Brats','$8']],wed:[['Hump Day Hop Special','$4.50'],['Wings 6pc','$9']],thu:[['Thirsty Thursday New Release','$5'],['Nachos','$9']],fri:[['Friday Growler Fill','$12'],['Loaded Fries','$7']],sat:[['Weekend Brewers Choice','$5'],['BBQ Plate','$11']],sun:[['Sunday Sour Special','$5'],['Beer & Pretzel','$8']]},
+'nn06':{mon:[['Monday Night Football $3 beers','$3'],['Wings 10pc','$10']],tue:[['Tuesday Trivia $4 drafts','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$7'],['Import Bottles','$3.50']],thu:[['Thursday Throwback Night','$3'],['Loaded Fries','$7']],fri:[['Friday Happy Hour $4 drafts','$4'],['Sliders (3)','$8']],sat:[['Game Day Buckets 6-pack','$16'],['Chili Cheese Dogs','$8']],sun:[['Sunday Funday $3 domestics','$3'],['Buffalo Dip','$9']]},
+'nn07':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'nn08':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'nn09':{mon:[['Monday Prime Bites','$14'],['Craft Martini','$10']],tue:[['Tasting Tuesday','$15'],['Premium Wines','$10']],wed:[['Wine Wednesday Curated','$12'],['Steak Bites','$14']],thu:[['Thursday Luxury Hour','$12'],['Lobster Bites','$16']],fri:[['Friday Signature Cocktails','$12'],['Stone Crab App','$16']],sat:[['Weekend Decadence','$14'],['Caviar Bump add-on','$18']],sun:[['Sunday Social Apps','$13'],['Champagne Brunch','$14']]},
+'nn10':{mon:[['Monday Night Football $3 beers','$3'],['Wings 10pc','$10']],tue:[['Tuesday Trivia $4 drafts','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$7'],['Import Bottles','$3.50']],thu:[['Thursday Throwback Night','$3'],['Loaded Fries','$7']],fri:[['Friday Happy Hour $4 drafts','$4'],['Sliders (3)','$8']],sat:[['Game Day Buckets 6-pack','$16'],['Chili Cheese Dogs','$8']],sun:[['Sunday Funday $3 domestics','$3'],['Buffalo Dip','$9']]},
+'nn11':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'nn12':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'nn13':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'nn14':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'nn15':{mon:[['Monday Pint Night','$4'],['Soft Pretzels','$6']],tue:[['Tuesday Tasting Flight','$9'],['Beer Brats','$8']],wed:[['Hump Day Hop Special','$4.50'],['Wings 6pc','$9']],thu:[['Thirsty Thursday New Release','$5'],['Nachos','$9']],fri:[['Friday Growler Fill','$12'],['Loaded Fries','$7']],sat:[['Weekend Brewers Choice','$5'],['BBQ Plate','$11']],sun:[['Sunday Sour Special','$5'],['Beer & Pretzel','$8']]},
+'ps01':{mon:[['Monday Prime Bites','$14'],['Craft Martini','$10']],tue:[['Tasting Tuesday','$15'],['Premium Wines','$10']],wed:[['Wine Wednesday Curated','$12'],['Steak Bites','$14']],thu:[['Thursday Luxury Hour','$12'],['Lobster Bites','$16']],fri:[['Friday Signature Cocktails','$12'],['Stone Crab App','$16']],sat:[['Weekend Decadence','$14'],['Caviar Bump add-on','$18']],sun:[['Sunday Social Apps','$13'],['Champagne Brunch','$14']]},
+'ps02':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'ps03':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'ps04':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'ps05':{mon:[['Monday Wine Flight','$14/3'],['Cheese Board','$13']],tue:[['Tuesday Bubbles','$9'],['Bruschetta','$7']],wed:[['Wine Wednesday Half-Price','50% off'],['Charcuterie','$14']],thu:[['Thursday Sommelier Pick','$10'],['Flatbread','$10']],fri:[['Friday Rosé All Day','$9'],['Cheese Flight','$16/3']],sat:[['Weekend Champagne','$12'],['Artisan Board','$15']],sun:[['Sunday Sip & Relax','$8'],['Crostini Plate','$9']]},
+'ps06':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'ps07':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'ps08':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'ps09':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'ps10':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'ps11':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'ps12':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'ps13':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'ps14':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'ps15':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'pa01':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'pa02':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'pa03':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'pa04':{mon:[['Monday Prime Bites','$14'],['Craft Martini','$10']],tue:[['Tasting Tuesday','$15'],['Premium Wines','$10']],wed:[['Wine Wednesday Curated','$12'],['Steak Bites','$14']],thu:[['Thursday Luxury Hour','$12'],['Lobster Bites','$16']],fri:[['Friday Signature Cocktails','$12'],['Stone Crab App','$16']],sat:[['Weekend Decadence','$14'],['Caviar Bump add-on','$18']],sun:[['Sunday Social Apps','$13'],['Champagne Brunch','$14']]},
+'pa05':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'pa06':{mon:[['Monday Night Pints $3','$3'],['Wings 6pc','$7']],tue:[['Trivia Tuesday $4 beers','$4'],['Nachos','$8']],wed:[['Wing Wednesday','$8'],['Import Beers','$4']],thu:[['Thursday Throwback $3 drafts','$3'],['Sliders (3)','$9']],fri:[['Friday Afternoon Pints','$4'],['Fish & Chips','$11']],sat:[['Weekend Pitchers','$14'],['Pub Burger','$11']],sun:[['Sunday Session $3 domestics','$3'],['Brunch Bites','$9']]},
+'pa07':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'pa08':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'pa09':{mon:[['Monday Pasta Special','$12'],['House Chianti','$7']],tue:[['Pasta Tuesday','$11'],['Aperol Spritz','$8']],wed:[['Wine Wednesday 50% off bottles','50% off'],['Bruschetta','$6']],thu:[['Thursday Antipasto','$10'],['Negroni Special','$9']],fri:[['Friday Pizza Happy Hour','$10'],['Prosecco','$8']],sat:[['Weekend Apps','$12'],['Sangria Pitcher','$22']],sun:[['Sunday Sugo Special','$13'],['Limoncello Shot','$5']]},
+'pa10':{mon:[['Oyster Monday $1.50 ea','$1.50 ea'],['Domestic Drafts','$3']],tue:[['Taco Tuesday Fish Tacos','$3 ea'],['Margarita Tuesday','$6']],wed:[['Half-Price Sushi Wed','50% off'],['Wine Wednesday','$7']],thu:[['Lobster Bisque Thursday','$8'],['Craft Cocktails','$9']],fri:[['Fish Friday Fry','$12'],['Frozen Cocktails','$8']],sat:[['Stone Crab Saturday','mkt -10%'],['Weekend Rum Punch','$8']],sun:[['Sunday Raw Bar','$2 ea oysters'],['Bloody Mary Bar','$9']]},
+'pa11':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]},
+'pa12':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'pa13':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'pa14':{mon:[['Monday Happy Sips','$7'],['Bar Bites','$8']],tue:[['Tuesday Specials','$7'],['Snack Plate','$9']],wed:[['Hump Day Deal','$8'],['Apps 25% off','25% off']],thu:[['Thursday Happy Hour','$8'],['Flatbread Special','$10']],fri:[['Friday Kickoff','$9'],['Loaded Apps','$10']],sat:[['Weekend Sips','$10'],['Weekend Bites','$11']],sun:[['Sunday Funday','$8'],['Brunch Bites','$9']]},
+'pa15':{mon:[['Marina Monday Cocktails','$8'],['Conch Fritters','$9']],tue:[['Taco Tuesday Baja Tacos','$3 ea'],['Draft Beers','$4']],wed:[['Mid-Week Sunset Specials','$9'],['Wine by Glass','$7']],thu:[['Thursday Dock Special','$8'],['Grouper Bites','$11']],fri:[['TGIF Frozen Drinks','$8'],['Shrimp Cocktail','$12']],sat:[['Weekend Rum Runners','$8'],['Oysters','$2 ea']],sun:[['Sunday Brunch Bloody Mary','$9'],['Crab Dip','$10']]}
+};
+
+let selHoods=[],selected=[],targetStop=4,leafMap=null,markers={};
+let showFilter='all';
+let activeFilters=new Set();
+let startTime='';
+let selectedDay='';
+let maxPrice=0; // 0 = no limit
+
+function walkMins(a,b){const R=6371000,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))/80;}
+function buildStars(r){let h='';for(let i=0;i<5;i++){if(i<Math.floor(r))h+='&#9733;';else if(i<r)h+='<span style="opacity:.5">&#9733;</span>';else h+='<span class="e">&#9733;</span>';}return h;}
+function priceNum(s){const m=s.match(/\$(\d+\.?\d*)/);return m?parseFloat(m[1]):999;}
+
+function timeToMins(t){
+  t=t.trim();
+  const ampm=t.match(/(AM|PM)/i);
+  const parts=t.replace(/(AM|PM)/gi,'').trim().split(':');
+  let h=parseInt(parts[0]),m=parts[1]?parseInt(parts[1]):0;
+  if(ampm){const ap=ampm[0].toUpperCase();if(ap==='PM'&&h!==12)h+=12;if(ap==='AM'&&h===12)h=0;}
+  return h*60+m;
+}
+
+function passesFilter(v){
+  {
+    var filterMins=startTime?parseInt(startTime.split(':')[0])*60+(parseInt(startTime.split(':')[1])||0):15*60;
+    const parts=v.hh.split(/[\u2013\u2014-]/);
+    if(parts[1]){const em=timeToMins(parts[1]);if(em<=filterMins)return false;}
+  }
+  if(maxPrice>0){if(!v.drinks.some(([,p])=>priceNum(p)<=maxPrice))return false;}
+  if(showFilter==='food'&&v.foodCats.length===0)return false;
+  if(showFilter==='drinks'&&v.drinkTypes.length===0)return false;
+  for(const f of activeFilters){
+    if(f==='cheap'){if(!v.drinks.some(([,p])=>priceNum(p)<6))return false;} // legacy
+    else if(['beer','wine','cocktail'].includes(f)){if(!v.drinkTypes.includes(f))return false;}
+    else{if(!v.foodCats.includes(f))return false;}
+  }
+  return true;
+}
+function getActiveVenues(){return selHoods.flatMap(hid=>VENUES[hid]||[]).filter(passesFilter);}
+function allColor(){return selHoods.length===1?HOODS.find(h=>h.id===selHoods[0]).color:'#0369a1';}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const g=document.getElementById('hoodGrid');
+  HOODS.forEach((h,i)=>{
+    const b=document.createElement('button');
+    b.className='hood-card';b.id='hc-'+h.id;b.style.animationDelay=i*50+'ms';
+    b.innerHTML='<span class="hc-icon">'+h.icon+'</span><div class="hc-name">'+h.name+'</div><div class="hc-desc">'+h.desc+'</div>';
+    b.addEventListener('click',()=>toggleHood(h.id));g.appendChild(b);
+  });
+});
+
+function toggleHood(id){
+  const idx=selHoods.indexOf(id);
+  if(idx>-1)selHoods.splice(idx,1);else selHoods.push(id);
+  document.getElementById('hc-'+id).classList.toggle('active',selHoods.includes(id));
+  document.getElementById('nextBtn').classList.toggle('ready',selHoods.length>0);
+}
+
+function goToBrowse(){
+  if(!selHoods.length)return;
+  document.getElementById('hoodPanel').style.display='none';
+  document.getElementById('itinPanel').style.display='none';
+  document.getElementById('tray').style.display='block';
+  const names=selHoods.map(id=>HOODS.find(h=>h.id===id).name);
+  document.getElementById('browseTitle').textContent=names.length===1?HOODS.find(h=>h.id===selHoods[0]).icon+' '+names[0]:'&#127796; '+names.join(' · ');
+  document.getElementById('browseSub').textContent='Tap a pin on the map or a venue below to add to your crawl.';
+  document.documentElement.style.setProperty('--ac',allColor());
+  document.getElementById('browsePanel').style.display='block';
+  renderList();renderTray();setStep(2);
+  window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(function(){initMap();},150);
+}
+
+function goToHoods(){
+  selHoods=[];selected=[];activeFilters=new Set();showFilter='all';startTime='';selectedDay='';maxPrice=0;
+  if(leafMap){leafMap.remove();leafMap=null;}markers={};
+  document.querySelectorAll('.hood-card').forEach(c=>c.classList.remove('active'));
+  document.getElementById('nextBtn').classList.remove('ready');
+  document.getElementById('hoodPanel').style.display='block';
+  document.getElementById('browsePanel').style.display='none';
+  document.getElementById('itinPanel').style.display='none';
+  document.getElementById('tray').style.display='none';
+  const st=document.getElementById('f-starttime');if(st)st.value='';
+  document.getElementById('f-all').classList.add('on');
+  setStep(1);window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function setStartTime(v){startTime=v;refreshBrowse();}
+function setDay(v){selectedDay=v;refreshBrowse();}
+function setPriceMax(v){
+  v=parseInt(v);
+  maxPrice=(v>=30)?0:v;
+  var lbl=document.getElementById('f-price-label');
+  var clr=document.getElementById('f-price-clear');
+  if(lbl) lbl.textContent=maxPrice>0?'Under $'+maxPrice:'Any $';
+  if(clr) clr.style.display=maxPrice>0?'inline-block':'none';
+  refreshBrowse();
+}
+function clearPriceFilter(){
+  maxPrice=0;
+  var slider=document.getElementById('f-price-slider');
+  var lbl=document.getElementById('f-price-label');
+  var clr=document.getElementById('f-price-clear');
+  if(slider) slider.value=30;
+  if(lbl) lbl.textContent='Any $';
+  if(clr) clr.style.display='none';
+  refreshBrowse();
+}
+function setShowFilter(v){
+  showFilter=v;
+  ['all','food','drinks'].forEach(x=>document.getElementById('f-'+x).classList.toggle('on',x===v));
+  refreshBrowse();
+}
+function toggleFilter(f){
+  if(activeFilters.has(f))activeFilters.delete(f);else activeFilters.add(f);
+  document.getElementById('f-'+f).classList.toggle('on',activeFilters.has(f));
+  refreshBrowse();
+}
+function clearAllFilters(){
+  showFilter='all';activeFilters=new Set();startTime='';
+  const st=document.getElementById('f-starttime');if(st)st.value='';
+  ['all','food','drinks','cheap','beer','wine','cocktail','seafood','snacks','mains','pizza','tacos','charcuterie','sushi','soups'].forEach(x=>{const el=document.getElementById('f-'+x);if(el)el.classList.remove('on');});
+  document.getElementById('f-all').classList.add('on');
+  refreshBrowse();
+}
+function refreshBrowse(){document.documentElement.style.setProperty('--ac',allColor());refreshMarkers();renderList();}
+
+// Geocode cache so we don't re-fetch same address
+
+var geocodeCache={};
+
+function getAddrFromMaps(mapsUrl){
+  // Extract address from maps URL like https://maps.google.com/?q=466+5th+Ave+S+Naples+FL
+  var q=mapsUrl.split('?q=')[1];
+  return q?decodeURIComponent(q.replace(/\+/g,' ')):null;
+}
+
+function geocodeVenue(v,callback){
+  var addr=getAddrFromMaps(v.maps);
+  if(!addr){callback(v.lat,v.lng);return;}
+  if(geocodeCache[addr]){callback(geocodeCache[addr].lat,geocodeCache[addr].lng);return;}
+  var url='https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(addr)+'&format=json&limit=1&countrycodes=us';
+  fetch(url,{headers:{'User-Agent':'NaplesHappyHourApp/1.0'}})
+    .then(function(r){return r.json();})
+    .then(function(data){
+      if(data&&data.length>0){
+        var lat=parseFloat(data[0].lat),lng=parseFloat(data[0].lon);
+        geocodeCache[addr]={lat:lat,lng:lng};
+        callback(lat,lng);
+      } else {
+        callback(v.lat,v.lng);
+      }
+    })
+    .catch(function(){callback(v.lat,v.lng);});
+}
+
+function initMap(){
+  if(leafMap){leafMap.remove();leafMap=null;}
+  markers={};
+  var mapDiv=document.getElementById('map');
+  if(!mapDiv||mapDiv.offsetWidth===0){setTimeout(initMap,200);return;}
+
+  var centers=selHoods.map(function(id){return HOODS.find(function(h){return h.id===id;}).center;});
+  var midLat=centers.reduce(function(s,c){return s+c[0];},0)/centers.length;
+  var midLng=centers.reduce(function(s,c){return s+c[1];},0)/centers.length;
+  var zoom=selHoods.length===1?15:13;
+
+  leafMap=L.map('map').setView([midLat,midLng],zoom);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'&copy; OpenStreetMap contributors',
+    maxZoom:19
+  }).addTo(leafMap);
+  setTimeout(function(){if(leafMap)leafMap.invalidateSize();},300);
+
+  // Geocode venues in batches to respect Nominatim rate limit (1 req/sec)
+  var venues=selHoods.flatMap(function(hid){return VENUES[hid]||[];});
+  var i=0;
+  function geocodeNext(){
+    if(i>=venues.length)return;
+    var v=venues[i++];
+    geocodeVenue(v,function(lat,lng){
+      v._lat=lat;v._lng=lng;
+      addMarker(v,lat,lng);
+    });
+    setTimeout(geocodeNext,150); // 150ms between requests
+  }
+  geocodeNext();
+}
+
+function markerColor(v){
+  if(selected.includes(v.id))return HOODS.find(h=>h.id===v.hoodId)?.color||'#f59e0b';
+  if(!passesFilter(v))return'#94a3b8';
+  return'#22c55e';
+}
+function makeIcon(color,label,size){
+  const s=size||32;
+  return L.divIcon({className:'',html:'<div style="width:'+s+'px;height:'+s+'px;border-radius:50%;background:'+color+';border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:'+(s*.34)+'px;font-weight:900;color:#fff;cursor:pointer;">'+(label||'&#127869;')+'</div>',iconSize:[s,s],iconAnchor:[s/2,s/2],popupAnchor:[0,-s/2+2]});
+}
+function addMarker(v,latOverride,lngOverride){
+  var useLat=latOverride||v._lat||v.lat;
+  var useLng=lngOverride||v._lng||v.lng;
+  const isSel=selected.includes(v.id),pos=selected.indexOf(v.id)+1;
+  const color=markerColor(v),label=isSel?String(pos):'&#127869;',size=isSel?38:32;
+  const m=L.marker([useLat,useLng],{icon:makeIcon(color,label,size)}).addTo(leafMap);
+  const h=HOODS.find(x=>x.id===v.hoodId);
+  m.bindPopup(buildPopupHtml(v,h),{maxWidth:265,minWidth:220,autoPan:true});
+  m.on('click',()=>{m.openPopup();});
+  const tt=document.getElementById('mapTooltip');
+  m.on('mouseover',function(e){tt.innerHTML=buildTooltipHtml(v,h);tt.style.display='block';moveTooltip(e.originalEvent);});
+  m.on('mousemove',function(e){moveTooltip(e.originalEvent);});
+  m.on('mouseout',function(){tt.style.display='none';});
+  markers[v.id]=m;
+}
+function moveTooltip(e){
+  const tt=document.getElementById('mapTooltip'),x=e.clientX,y=e.clientY,tw=tt.offsetWidth||240,th=tt.offsetHeight||150,vw=window.innerWidth,vh=window.innerHeight;
+  tt.style.left=(x+tw+16>vw?x-tw-8:x+12)+'px';tt.style.top=(y+th+8>vh?y-th-8:y+12)+'px';
+}
+function buildTooltipHtml(v,h){
+  return'<div class="mtt-name">'+v.name+'</div>'
+    +'<div style="margin-bottom:3px"><span class="mtt-hh" style="background:'+(h?h.color:'#0369a1')+'">&#128336; '+v.hh+'</span><span class="mtt-vibe" style="background:'+v.vibeColor+'22;color:'+v.vibeColor+'">'+v.vibeLabel+'</span></div>'
+    +'<div class="mtt-sec">Food Deals</div>'+v.food.map(([n,p])=>'<div class="mtt-deal"><span>'+n+'</span><span class="mtt-price" style="color:'+(h?h.color:'#0369a1')+'">'+p+'</span></div>').join('')
+    +'<div class="mtt-sec">Drink Deals</div>'+v.drinks.map(([n,p])=>'<div class="mtt-deal"><span>'+n+'</span><span class="mtt-price" style="color:'+(h?h.color:'#0369a1')+'">'+p+'</span></div>').join('')
+    +'<div class="mtt-tap">'+(selected.includes(v.id)?'Click to remove':'Click pin to add to crawl')+'</div>';
+}
+function buildPopupHtml(v,h){
+  const isSel=selected.includes(v.id);
+  return'<div class="map-popup">'
+    +'<div class="mp-name">'+v.name+'</div><div class="mp-hood">'+v.hood+' &middot; Naples, FL</div>'
+    +'<span class="mp-hh" style="background:'+(h?h.color:'#0369a1')+'">'+v.hh+'</span><span class="mp-vibe" style="background:'+v.vibeColor+'22;color:'+v.vibeColor+'">'+v.vibeLabel+'</span>'
+    +'<div class="mp-rating"><span class="mp-stars">'+buildStars(v.rating)+'</span><span style="font-family:DM Mono,monospace;font-size:.7rem;font-weight:500;margin-left:3px">'+v.rating.toFixed(1)+'</span><span style="font-size:.63rem;color:#94a3b8;margin-left:3px">('+v.reviews.toLocaleString()+')</span></div>'
+    +'<div class="mp-deals"><div><div class="mp-dl-sec">Food</div>'+v.food.map(([n,p])=>'<div class="mp-dl"><span>'+n+'</span><span class="mp-dl-p" style="color:'+(h?h.color:'#0369a1')+'">'+p+'</span></div>').join('')+'</div>'
+    +'<div><div class="mp-dl-sec">Drinks</div>'+v.drinks.map(([n,p])=>'<div class="mp-dl"><span>'+n+'</span><span class="mp-dl-p" style="color:'+(h?h.color:'#0369a1')+'">'+p+'</span></div>').join('')+'</div></div>'
+    +(function(){var dd=getDayDeals(v);return dd?'<div style="border-top:2px solid '+(h?h.color:'#0369a1')+';margin:.4rem .75rem 0;padding:.4rem 0 .2rem"><div style="font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:'+(h?h.color:'#0369a1')+'">★ '+getDayName(selectedDay)+' Specials</div>'+dd.map(([n,p])=>'<div class="mp-dl"><span>'+n+'</span><span class="mp-dl-p" style="color:'+(h?h.color:'#0369a1')+'">'+p+'</span></div>').join('')+'</div>':'';})()
+    +'<div class="mp-note">"'+v.note+'"</div>'
+    +'<button class="mp-btn" style="background:'+(isSel?'#fee2e2':(h?h.color:'#0369a1'))+';color:'+(isSel?'#dc2626':'#fff')+'" onclick="handlePopupSelect(this)" data-vid="'+v.id+'">'+(isSel?'Remove from crawl':'+ Add to crawl')+'</button>'
+    +'<a href="'+v.maps+'" target="_blank" rel="noopener" class="mp-maps">&#128205; View on Google Maps</a></div>';
+}
+function refreshMarkers(){
+  if(!leafMap)return;
+  selHoods.flatMap(hid=>VENUES[hid]||[]).forEach(v=>{
+    if(markers[v.id]){leafMap.removeLayer(markers[v.id]);delete markers[v.id];}
+    addMarker(v,v._lat,v._lng);
+  });
+}
+
+function renderList(){
+  const active=getActiveVenues(),total=selHoods.flatMap(hid=>VENUES[hid]||[]).length;
+  document.getElementById('venueCount').innerHTML='Showing <span>'+active.length+'</span> of '+total+' venues';
+  const list=document.getElementById('vlist');list.innerHTML='';
+  if(!active.length){list.innerHTML='<div class="no-results">No venues match your filters. Try clearing some filters.</div>';return;}
+  active.forEach((v,i)=>{
+    const h=HOODS.find(x=>x.id===v.hoodId),isSel=selected.includes(v.id),pos=selected.indexOf(v.id)+1;
+    const row=document.createElement('div');row.className='vrow'+(isSel?' selected':'');
+    row.onclick=()=>toggleSelect(v.id);
+    row.innerHTML='<div class="vrow-num" style="background:'+(isSel?(h?h.color:'#0369a1'):'#cbd5e1')+';color:'+(isSel?'#fff':'#64748b')+'">'+(isSel?pos:i+1)+'</div>'
+      +'<div class="vrow-info"><div class="vrow-name">'+v.name+'</div><div class="vrow-meta">'+v.hood+' &middot; HH '+v.hh+'</div></div>'
+      +'<div class="vrow-right">'+(selHoods.length>1?'<div class="vrow-hood-badge">'+HOODS.find(x=>x.id===v.hoodId)?.icon+' '+v.hood+'</div>':'')
+      +'<div class="vrow-hh" style="background:'+(h?h.color:'#0369a1')+'">'+v.hh+'</div>'
+      +'<div class="vrow-vibe" style="background:'+v.vibeColor+'22;color:'+v.vibeColor+'">'+v.vibeLabel+'</div></div>';
+    list.appendChild(row);
+  });
+}
+
+function toggleSelect(id){
+  const idx=selected.indexOf(id);
+  if(idx>-1)selected.splice(idx,1);
+  else{if(selected.length>=targetStop)return;selected.push(id);}
+  if(leafMap){leafMap.closePopup();refreshMarkers();}
+  renderList();renderTray();
+}
+
+function renderTray(){
+  const allV=selHoods.flatMap(hid=>VENUES[hid]||[]),spots=document.getElementById('traySpots'),btn=document.getElementById('goBtn'),cnt=document.getElementById('cntVal');
+  spots.innerHTML='';cnt.textContent=targetStop;
+  for(let i=0;i<targetStop;i++){
+    const d=document.createElement('div');d.className='tspot';
+    if(selected[i]){const v=allV.find(x=>x.id===selected[i]),h=v?HOODS.find(x=>x.id===v.hoodId):null;d.classList.add('filled');d.style.background=(h?h.color:'#0369a1');d.style.borderColor=(h?h.color:'#0369a1');d.innerHTML='<span>'+(v?v.name:'')+'</span>';}
+    else d.textContent='Stop '+(i+1);
+    spots.appendChild(d);
+  }
+  const rdy=selected.length===targetStop;
+  btn.className='go-btn'+(rdy?' ready':'');btn.style.background=rdy?allColor():'#e2e8f0';btn.style.color=rdy?'#fff':'#94a3b8';
+  btn.textContent=rdy?'Build Crawl →':selected.length+' / '+targetStop;
+}
+function changeTarget(d){const n=targetStop+d;if(n<2||n>5)return;targetStop=n;if(selected.length>targetStop)selected=selected.slice(0,targetStop);renderTray();renderList();}
+
+function minsToTime(m){
+  // Convert minutes-since-midnight to "H:MM AM/PM"
+  var h=Math.floor(m/60),min=m%60,ap=h>=12?'PM':'AM';
+  h=h%12||12;
+  return h+':'+(min<10?'0':'')+min+' '+ap;
+}
+
+function buildCrawlTimes(venueList){
+  // Build smart arrival/departure times based on:
+  // 1. Selected start time (or default 11 AM)
+  // 2. Each venue's actual happy hour window
+  // 3. 75 min per stop, 15 min travel buffer between stops
+  var startMins=startTime
+    ? parseInt(startTime.split(':')[0])*60+(parseInt(startTime.split(':')[1])||0)
+    : 11*60; // default 11 AM
+
+  var slots=[];
+  var cursor=startMins;
+
+  venueList.forEach(function(v){
+    // Parse HH start and end
+    var parts=v.hh.split(/[–—-]/);
+    var hhStart=parts[0]?timeToMins(parts[0].trim()):cursor;
+    var hhEnd=parts[1]?timeToMins(parts[1].trim()):cursor+90;
+
+    // Arrive no earlier than cursor AND no earlier than HH start
+    var arrMins=Math.max(cursor, hhStart);
+
+    // If we'd arrive after HH ends, note it (show warning) but still schedule it
+    var late=(arrMins>=hhEnd);
+
+    // Stay 75 mins but don't go past HH end (unless already past)
+    var depMins=late ? arrMins+75 : Math.min(arrMins+75, hhEnd);
+    depMins=Math.max(depMins, arrMins+30); // at least 30 min
+
+    slots.push({
+      arr: minsToTime(arrMins),
+      dep: minsToTime(depMins),
+      arrMins: arrMins,
+      depMins: depMins,
+      late: late,
+      hhStr: v.hh
+    });
+
+    cursor=depMins+15; // 15 min to get to next spot
+  });
+
+  return slots;
+}
+
+function buildItinerary(){
+  if(selected.length<targetStop)return;
+  const allV=selHoods.flatMap(hid=>VENUES[hid]||[]);
+  document.getElementById('browsePanel').style.display='none';
+  document.getElementById('tray').style.display='none';
+  document.getElementById('itinPanel').style.display='block';
+
+  const hoodNames=selHoods.map(id=>{const h=HOODS.find(x=>x.id===id);return h.icon+' '+h.name;}).join(' · ');
+  const crawlStart=startTime
+    ? (parseInt(startTime.split(':')[0])>=12
+        ? (parseInt(startTime.split(':')[0])===12?'12':String(parseInt(startTime.split(':')[0])-12))+':00 PM'
+        : parseInt(startTime.split(':')[0])+':00 AM')
+    : '11:00 AM';
+
+  document.getElementById('itinTitle').textContent='Your Happy Hour Crawl';
+  document.getElementById('itinMeta').textContent=targetStop+' stops · Starting '+crawlStart+' · '+hoodNames;
+  document.getElementById('itinTip').textContent=HOODS.find(h=>h.id===selHoods[0]).tip;
+
+  // Build venue list in selected order
+  var venueList=selected.map(function(id){return allV.find(function(x){return x.id===id;});}).filter(Boolean);
+
+  // Sort by HH start time so crawl flows chronologically
+  venueList.sort(function(a,b){
+    var pa=a.hh.split(/[–—-]/);
+    var pb=b.hh.split(/[–—-]/);
+    var ta=pa[0]?timeToMins(pa[0].trim()):0;
+    var tb=pb[0]?timeToMins(pb[0].trim()):0;
+    return ta-tb;
+  });
+
+  var slots=buildCrawlTimes(venueList);
+  const list=document.getElementById('itinList');list.innerHTML='';
+
+  venueList.forEach(function(v,idx){
+    var t=slots[idx];
+    var isLast=idx===venueList.length-1;
+    const h=HOODS.find(x=>x.id===v.hoodId),hColor=h?h.color:'#0369a1';
+
+    var lateWarning=t.late
+      ? '<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:4px 10px;font-size:.67rem;color:#92400e;margin:.4rem .9rem;">⚠️ Happy hour ends at '+t.hhStr.split(/[–—-]/)[1].trim()+' — you may arrive after it ends. Consider going here first.</div>'
+      : '';
+
+    let walkHtml='';
+    if(!isLast){
+      var nv=venueList[idx+1];
+      if(nv){
+        var m=walkMins(v,nv),mr=m<1?'<1':Math.round(m);
+        walkHtml='<div class="walk-row"><span class="walk-pill">&#128694; '+mr+' min walk</span><span class="walk-pill">&#128663; ~'+Math.max(1,Math.round(m/4))+' min drive</span></div>';
+      }
+    }
+
+    const row=document.createElement('div');row.className='irow';
+    row.innerHTML='<div class="irow-inner"><div class="inum-col"><div class="inum" style="background:'+hColor+'">'+(idx+1)+'</div>'+(isLast?'':'<div class="iconn"></div>')+'</div>'
+      +'<div class="icard" style="animation-delay:'+(idx*120)+'ms"><div class="icard-head" style="background:'+hColor+'12">'
+      +'<div class="icard-time" style="background:'+hColor+'">'+t.arr+' – '+t.dep+'</div>'
+      +'<div class="icard-name">'+v.name+'</div>'
+      +'<div class="icard-meta"><span>'+v.hood+' · Naples, FL</span><span class="icard-vibe" style="background:'+v.vibeColor+'20;color:'+v.vibeColor+'">'+v.vibeLabel+'</span></div>'
+      +'<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:.38rem"><span style="color:#f59e0b;font-size:.75rem">'+buildStars(v.rating)+'</span><span style="font-family:DM Mono,monospace;font-size:.7rem;font-weight:500">'+v.rating.toFixed(1)+'</span><span style="font-size:.63rem;color:#94a3b8">('+v.reviews.toLocaleString()+')</span></div>'
+      +'</div>'
+      +lateWarning
+      +'<div class="icard-hhline">Happy Hour: <span style="font-family:DM Mono,monospace;font-size:.7rem">'+v.hh+'</span></div>'
+      +(function(){
+        var dd=getDayDeals(v);
+        var foodItems=dd?dd:v.food;
+        var drinkItems=v.drinks;
+        var dayLabel=dd?('★ '+getDayName(selectedDay)+' Specials'):'Food';
+        return '<div class="icard-deals"><div class="dc"><div class="dc-lbl" style="color:'+(dd?hColor:'#94a3b8')+'">'+dayLabel+'</div>'+foodItems.map(([n,p])=>'<div class="dl"><span class="dl-n">'+n+'</span><span class="dl-p" style="color:'+hColor+'">'+p+'</span></div>').join('')+'</div>'
+          +'<div class="dc"><div class="dc-lbl">Drinks</div>'+drinkItems.map(([n,p])=>'<div class="dl"><span class="dl-n">'+n+'</span><span class="dl-p" style="color:'+hColor+'">'+p+'</span></div>').join('')+'</div></div>';
+      })()
+      +'<div class="icard-note">"'+v.note+'"</div>'
+      +'<a href="'+v.maps+'" target="_blank" rel="noopener" class="icard-maps">&#128205; View on Google Maps</a>'
+      +'</div></div>'+walkHtml;
+    list.appendChild(row);
+  });
+
+  setStep(3);window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function backToBrowse(){
+  document.getElementById('itinPanel').style.display='none';
+  document.getElementById('tray').style.display='block';
+  document.getElementById('browsePanel').style.display='block';
+  renderList();renderTray();setStep(2);window.scrollTo({top:0,behavior:'smooth'});
+  setTimeout(function(){
+    if(leafMap){leafMap.invalidateSize();}else{initMap();}
+  },150);
+}
+function setStep(n){[1,2,3].forEach(i=>{const el=document.getElementById('st'+i);el.classList.remove('active','done');if(i===n)el.classList.add('active');else if(i<n)el.classList.add('done');});}
+function shareIt(){
+  if(!selected.length)return;
+  const allV=selHoods.flatMap(hid=>VENUES[hid]||[]);
+  const text='&#127796; Naples Happy Hour Crawl\n'+selHoods.map(id=>HOODS.find(h=>h.id===id).name).join(', ')+'\n\n'
+    +selected.map((id,i)=>{const v=allV.find(x=>x.id===id);return(i+1)+'. '+v.name+' ('+TIMES[i].arr+') — '+v.hood;}).join('\n')
+    +'\n\nnaples-happy-hour.vercel.app';
+  if(navigator.share)navigator.share({title:'Naples Happy Hour Crawl',text});
+  else navigator.clipboard.writeText(text).then(()=>alert('Crawl copied! &#127796;'));
+}
+
+
+function getDayDeals(v){
+  if(!selectedDay||!DAYDEALS[v.id])return null;
+  return DAYDEALS[v.id][selectedDay]||null;
+}
+function getDayName(d){
+  return {mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'}[d]||'';
+}
+
+function handlePopupSelect(btn){
+  var vid=btn.getAttribute('data-vid');
+  if(vid)toggleSelect(vid);
+}
+</script>
+</body>
+</html>
